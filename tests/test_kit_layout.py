@@ -98,7 +98,13 @@ def test_ci_stub_is_a_thin_caller():
     assert "test_cmd:" in caller
     assert "run:" not in caller and "steps:" not in caller
     # without the harness there is still one required gate, with pinned actions and gitleaks
-    assert "ci-ok:" in local and "TEST_CMD" in local and "gitleaks_8.21.2_linux_x64" in local
+    assert "ci-ok:" in local and "TEST_CMD" in local and "GITLEAKS_VERSION: 8.21.2" in local
+    # the archive is downloaded on its own, checked against a pinned SHA-256, and only then unpacked
+    assert not re.search(r"\|\s*(tar|sh|bash)\b", local), "never pipe a download into tar or a shell"
+    assert "sha256sum --check" in local
+    assert local.index("sha256sum --check") < local.index("tar -xzf") < local.index("gitleaks git")
+    digest = re.search(r"GITLEAKS_SHA256: (\S+)", local).group(1)
+    assert re.fullmatch(r"[0-9a-f]{64}", digest), digest
     assert "agent-harness" not in local
     assert "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2" in local
     assert not (SKELETON / ".github" / "workflows" / "model-guard.yml").exists()

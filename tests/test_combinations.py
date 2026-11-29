@@ -31,6 +31,27 @@ if missing:
     sys.exit(1)
 '''
 
+# A minimal stand-in for the memory kit's framework/tools/store_contract.py: a store passes when it has a
+# MEMORY.md index and every memory file the index links to exists.
+STORE_CONTRACT_STUB = '''\
+"""Stub store contract check for fixtures: MEMORY.md exists and every file it links to exists."""
+import re
+import sys
+from pathlib import Path
+
+store = Path(sys.argv[1])
+index = store / "MEMORY.md"
+if not index.is_file():
+    print("missing MEMORY.md")
+    sys.exit(1)
+links = re.findall(r"\\]\\(([^)]+)\\)", index.read_text(encoding="utf-8"))
+missing = [name for name in links if not (store / name).is_file()]
+if missing:
+    print("dangling index links: " + ", ".join(missing))
+    sys.exit(1)
+print(f"store ok: {len(links)} memories")
+'''
+
 
 def git(cwd, *args):
     r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=120)
@@ -85,6 +106,7 @@ def fixtures(tmp_path_factory):
     memory = make_repo(base / "memory-fixture", {
         "framework/AGENTS-BASE.md": "# Memory rules\n",
         "contracts.json": json.dumps({"memory_store": "1.0"}) + "\n",
+        "framework/tools/store_contract.py": STORE_CONTRACT_STUB,
     }, tags)
     # The template fixture is a copy of the shipped parts of this repo.
     tpl = base / "template-fixture"
@@ -98,7 +120,7 @@ def fixtures(tmp_path_factory):
     git(tpl, "branch", "stable")
     git(tpl, "tag", "v1.1.0")  # one tag only, so copier records an unambiguous template version
     yield {"harness_url": harness, "memory_kit_url": memory, "template_url": f"file://{tpl}", "src": tpl,
-           "base": base}
+           "base": base, "memory_kit_dir": base / "memory-fixture"}
     for k, v in saved.items():
         if v is None:
             os.environ.pop(k, None)
@@ -131,6 +153,22 @@ def render(fixtures, dest, harness, kit, rules, url_data=True):
            str(fixtures["src"]), str(dest))
     commit_all(dest, "stamp")
     return dest
+
+
+def run_python(cwd, *args):
+    return subprocess.run(["python3", "-I", *args], cwd=cwd, capture_output=True, text=True, timeout=120)
+
+
+def make_store(path, memories=("one.md", "two.md"), dangling=False):
+    """A fixture memory store: an index plus the memory files it links to."""
+    path.mkdir(parents=True)
+    lines = [f"- [{m}]({m}) - a fixture memory" for m in memories]
+    for m in memories:
+        (path / m).write_text(f"---\nname: {m}\n---\nA fixture memory.\n", encoding="utf-8")
+    if dangling:
+        lines.append("- [gone](gone.md) - points at a missing file")
+    (path / "MEMORY.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
 
 
 def tree(root, with_kit=True):
@@ -203,6 +241,16 @@ def test_combination_renders_only_what_was_chosen(fixtures, tmp_path, case):
     assert (out / ".kit/harness").exists() == harness
     assert (out / ".kit/memory").exists() == kit
 
+    if harness:
+        # the pinned harness's own check runs against what was rendered
+        check = [".kit/harness/scripts/kit_check.py", "agents.yml", "AGENTS.md", ".gitmodules", *sorted(expected)]
+        r = run_python(out, *check)
+        assert r.returncode == 0, r.stdout + r.stderr
+        r = run_python(out, check[0], "no-such-path")
+        assert r.returncode == 1 and "no-such-path" in r.stdout
+    else:
+        assert not (out / ".kit/harness/scripts/kit_check.py").exists()
+
     rendered = tree(out, with_kit=False)
     for name, path in rendered.items():
         text = path.read_text(encoding="utf-8")
@@ -234,6 +282,62 @@ def test_combination_renders_only_what_was_chosen(fixtures, tmp_path, case):
     assert ("`.kit/memory`" in agents_md) == kit
 
 
+def test_bring_your_own_store_passes_the_kit_store_contract(fixtures, tmp_path):
+    """Harness memory rules on, our memory kit off: the project has no .kit/memory, and the store is
+    checked with the kit's contract tool, run from a separate checkout of the kit."""
+    out = render(fixtures, tmp_path / "proj", True, False, True)
+    agents = parse_agents_yml(out / "agents.yml")
+    assert agents["harness"]["memory_rules"] is True and agents["memory"]["use_our_kit"] is False
+    assert agents["memory"]["store"] == STORE and not (out / ".kit/memory").exists()
+
+    tool = fixtures["memory_kit_dir"] / "framework/tools/store_contract.py"
+    assert tool.is_file()
+    good = make_store(tmp_path / "store-good")
+    r = run_python(out, str(tool), str(good))
+    assert r.returncode == 0 and "store ok: 2 memories" in r.stdout, r.stdout + r.stderr
+    bad = make_store(tmp_path / "store-bad", dangling=True)
+    r = run_python(out, str(tool), str(bad))
+    assert r.returncode == 1 and "gone.md" in r.stdout
+    empty = tmp_path / "store-empty"
+    empty.mkdir()
+    assert run_python(out, str(tool), str(empty)).returncode == 1
+
+
+UNSAFE_ANSWERS = [
+    "harness_url=https://example.com/x; touch pwned",
+    "harness_url=file:///tmp/x$(touch pwned)",
+    "harness_url=https://example.com/x`touch pwned`",
+    "harness_url=https://example.com/x'y",
+    "harness_url=https://example.com/x y",
+    "harness_url=https://example.com/x|y",
+    "harness_url=https://example.com/x&y",
+    "harness_url=ssh://example.com/x",
+    "harness_url=-oProxyCommand=x",
+    "memory_kit_url=https://example.com/x;y",
+    "template_url=https://example.com/x\ntouch pwned",
+    "harness_ref=v0.5.0; touch pwned",
+    "harness_ref=main",
+    "harness_ref=v1.2",
+    "harness_ref=$(touch pwned)",
+    'memory_kit_ref=v1.1.0"x',
+    "memory_kit_ref=ABCDEF0123456789ABCDEF0123456789ABCDEF01",
+    "template_ref=v1.1.0 --foo",
+]
+
+
+@pytest.mark.parametrize("answer", UNSAFE_ANSWERS)
+def test_unsafe_url_and_ref_answers_are_rejected(fixtures, tmp_path, answer):
+    dest = tmp_path / "proj"
+    r = subprocess.run(
+        ["copier", "copy", "--trust", "--defaults", "--data", "project_name=Demo", "--data", "use_our_harness=true",
+         "--data", "use_our_memory_kit=true", "--data", "harness_memory_rules=true", "--data", f"memory_store={STORE}",
+         "--data", answer, str(fixtures["src"]), str(dest)],
+        capture_output=True, text=True, timeout=600)
+    assert r.returncode != 0, "copier accepted " + repr(answer)
+    assert not (dest / "pwned").exists() and not (tmp_path / "pwned").exists() and not Path("pwned").exists()
+    assert not (dest / ".kit").exists()
+
+
 @pytest.mark.parametrize("kit", [True, False])
 def test_memory_rules_choice_is_ignored_without_the_harness(fixtures, tmp_path, kit):
     on = render(fixtures, tmp_path / "on", False, kit, True)
@@ -244,19 +348,44 @@ def test_memory_rules_choice_is_ignored_without_the_harness(fixtures, tmp_path, 
         assert a[name].read_bytes() == b[name].read_bytes(), name
 
 
-def test_flipping_choices_off_with_copier_update(fixtures, tmp_path):
+def submodule_pins(repo):
+    """The commit each submodule is pinned to, as recorded in the index."""
+    out = {}
+    for line in git(repo, "ls-files", "-s", ".kit").splitlines():
+        mode, sha, _, path = line.split(None, 3)
+        if mode == "160000":
+            out[path] = sha
+    return out
+
+
+def assert_same_project(actual, expected):
+    """Same files and bytes (submodule contents included), same .gitmodules, same submodule pins."""
+    a, b = tree(actual), tree(expected)
+    assert sorted(a) == sorted(b)
+    for name in a:
+        assert a[name].read_bytes() == b[name].read_bytes(), (
+            f"{name} differs.\nactual:\n{a[name].read_text()}\nexpected:\n{b[name].read_text()}")
+    assert (actual / ".gitmodules").read_text(encoding="utf-8") == (expected / ".gitmodules").read_text(encoding="utf-8")
+    assert submodule_pins(actual) == submodule_pins(expected)
+
+
+def test_flipping_choices_off_and_back_on_with_copier_update(fixtures, tmp_path):
     flipped = render(fixtures, tmp_path / "flipped", True, True, True, url_data=False)
     assert (flipped / ".kit/harness").exists() and (flipped / ".kit/memory").exists()
+
     copier("update", "--trust", "--defaults", "--data", "use_our_harness=false",
            "--data", "use_our_memory_kit=false", cwd=flipped)
-    fresh = render(fixtures, tmp_path / "fresh", False, False, False, url_data=False)
-
-    a, b = tree(flipped), tree(fresh)
-    assert sorted(a) == sorted(b)
+    fresh_off = render(fixtures, tmp_path / "fresh-off", False, False, False, url_data=False)
     assert not (flipped / ".kit/harness").exists() and not (flipped / ".kit/memory").exists()
-    for name in a:
-        if not name.startswith(".kit/"):
-            assert a[name].read_bytes() == b[name].read_bytes(), (
-                f"{name} differs.\nafter update:\n{a[name].read_text()}\nfresh:\n{b[name].read_text()}")
+    assert_same_project(flipped, fresh_off)
     gitmodules = (flipped / ".gitmodules").read_text(encoding="utf-8")
     assert ".kit/template" in gitmodules and ".kit/harness" not in gitmodules and ".kit/memory" not in gitmodules
+
+    commit_all(flipped, "all off")
+    copier("update", "--trust", "--defaults", "--data", "use_our_harness=true",
+           "--data", "use_our_memory_kit=true", "--data", "harness_memory_rules=true",
+           "--data", f"memory_store={STORE}", cwd=flipped)
+    fresh_on = render(fixtures, tmp_path / "fresh-on", True, True, True, url_data=False)
+    assert (flipped / ".kit/harness").is_dir() and (flipped / ".kit/memory").is_dir()
+    assert_same_project(flipped, fresh_on)
+    assert set(submodule_pins(flipped)) == {".kit/template", ".kit/harness", ".kit/memory"}

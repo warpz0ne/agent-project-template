@@ -25,8 +25,8 @@ harness_ref:
   default: v0.5.0
   when: "{{ use_our_harness }}"
   validator: >-
-    {% if not (harness_ref | regex_search('^v[0-9][0-9A-Za-z._-]*$')) %}
-    Use a release tag such as v0.5.0.
+    {% if not (harness_ref | regex_search('^(v[0-9]+[.][0-9]+[.][0-9]+|[0-9a-f]{40})$')) %}
+    Use a release tag such as v0.5.0 (v<major>.<minor>.<patch>) or a 40-character lowercase commit sha.
     {% endif %}
 
 use_our_memory_kit:
@@ -40,8 +40,8 @@ memory_kit_ref:
   default: v1.1.0
   when: "{{ use_our_memory_kit }}"
   validator: >-
-    {% if not (memory_kit_ref | regex_search('^v[0-9][0-9A-Za-z._-]*$')) %}
-    Use a release tag such as v1.1.0.
+    {% if not (memory_kit_ref | regex_search('^(v[0-9]+[.][0-9]+[.][0-9]+|[0-9a-f]{40})$')) %}
+    Use a release tag such as v1.1.0 (v<major>.<minor>.<patch>) or a 40-character lowercase commit sha.
     {% endif %}
 
 harness_memory_rules:
@@ -64,25 +64,39 @@ template_ref:
   help: Which agent-project-template tag should the project pin?
   default: v1.1.0
   validator: >-
-    {% if not (template_ref | regex_search('^v[0-9][0-9A-Za-z._-]*$')) %}
-    Use a release tag such as v1.1.0.
+    {% if not (template_ref | regex_search('^(v[0-9]+[.][0-9]+[.][0-9]+|[0-9a-f]{40})$')) %}
+    Use a release tag such as v1.1.0 (v<major>.<minor>.<patch>) or a 40-character lowercase commit sha.
     {% endif %}
 
-# Hidden questions: never asked, so tests can pass file:// fixture URLs with --data.
+# Hidden questions: never asked, so tests can pass file:// fixture URLs with --data. Their values go
+# into shell tasks, so each one is restricted to a safe character set (no spaces, quotes, ; | & $,
+# backticks or newlines) and is also single-quoted in the tasks below.
 harness_url:
   type: str
   default: https://github.com/warpz0ne/agent-harness
   when: false
+  validator: >-
+    {% if not (harness_url | regex_search('^(https://|file://|git@)[A-Za-z0-9._~/:@%+=-]+$')) %}
+    Use an https://, file:// or git@ url with only letters, digits and . _ ~ / : @ % + = - in it.
+    {% endif %}
 
 memory_kit_url:
   type: str
   default: https://github.com/warpz0ne/personal-memory-kit
   when: false
+  validator: >-
+    {% if not (memory_kit_url | regex_search('^(https://|file://|git@)[A-Za-z0-9._~/:@%+=-]+$')) %}
+    Use an https://, file:// or git@ url with only letters, digits and . _ ~ / : @ % + = - in it.
+    {% endif %}
 
 template_url:
   type: str
   default: https://github.com/warpz0ne/agent-project-template
   when: false
+  validator: >-
+    {% if not (template_url | regex_search('^(https://|file://|git@)[A-Za-z0-9._~/:@%+=-]+$')) %}
+    Use an https://, file:// or git@ url with only letters, digits and . _ ~ / : @ % + = - in it.
+    {% endif %}
 
 # Tasks run inside the new project and need `copier copy --trust`. They are safe to run again
 # on `copier update`: a submodule path that already exists is left alone, and a submodule whose
@@ -91,20 +105,20 @@ _tasks:
   - command: >-
       [ -e .git ] || git init -b main
   - command: >-
-      [ -e .kit/template ] || git submodule add -b stable {{ template_url }} .kit/template
+      [ -e .kit/template ] || git submodule add -b stable '{{ template_url }}' .kit/template
   - command: >-
-      git -C .kit/template fetch --quiet --tags && git -C .kit/template checkout --quiet "{{ template_ref }}"
+      git -C .kit/template fetch --quiet --tags && git -C .kit/template checkout --quiet '{{ template_ref }}'
   - command: >-
-      [ -e .kit/harness ] || git submodule add -b stable {{ harness_url }} .kit/harness
+      [ -e .kit/harness ] || git submodule add -b stable '{{ harness_url }}' .kit/harness
     when: "{{ use_our_harness }}"
   - command: >-
-      git -C .kit/harness fetch --quiet --tags && git -C .kit/harness checkout --quiet "{{ harness_ref }}"
+      git -C .kit/harness fetch --quiet --tags && git -C .kit/harness checkout --quiet '{{ harness_ref }}'
     when: "{{ use_our_harness }}"
   - command: >-
-      [ -e .kit/memory ] || git submodule add -b stable {{ memory_kit_url }} .kit/memory
+      [ -e .kit/memory ] || git submodule add -b stable '{{ memory_kit_url }}' .kit/memory
     when: "{{ use_our_memory_kit }}"
   - command: >-
-      git -C .kit/memory fetch --quiet --tags && git -C .kit/memory checkout --quiet "{{ memory_kit_ref }}"
+      git -C .kit/memory fetch --quiet --tags && git -C .kit/memory checkout --quiet '{{ memory_kit_ref }}'
     when: "{{ use_our_memory_kit }}"
   - command: >-
       [ ! -e .kit/harness ] || { git submodule deinit -f .kit/harness && git rm -f .kit/harness && rm -rf .git/modules/.kit/harness; }
