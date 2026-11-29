@@ -1,3 +1,4 @@
+{% if use_our_harness -%}
 # Thin caller. The checks live in the reusable workflow in agent-harness, pinned by tag.
 # Bump the tag (or let Dependabot do it) to pick up new checks.
 name: ci
@@ -17,3 +18,30 @@ jobs:
       # Your project's own test command. Leave empty to run only the kit checks.
       # Example: test_cmd: 'python3 -m pytest -q'
       test_cmd: ''
+{%- else -%}
+# The one required gate for this project: secret scanning plus your own test command.
+# Make the job `ci-ok` a required check in the branch ruleset.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci-ok:
+    runs-on: ubuntu-latest
+    env:
+      # Your project's own test command. Leave empty to run only secret scanning.
+      # Example: TEST_CMD: 'python3 -m pytest -q'
+      TEST_CMD: ''
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      - run: curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar xz gitleaks && ./gitleaks git --redact --no-banner .
+      - run: if [ -n "$TEST_CMD" ]; then bash -c "$TEST_CMD"; fi
+{%- endif %}

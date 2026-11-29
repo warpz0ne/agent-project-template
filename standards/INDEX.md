@@ -5,9 +5,9 @@ means adding a file under `standards/rules/` and one line below. No project file
 
 Paths are from the project root. The kit is pinned at `.kit/template`.
 
-## 1. Base rules (from the harness)
+## 1. Base rules (from the harness, when the project uses it)
 
-- `.kit/harness/AGENTS.base.md`: the base rules every agent follows first.
+- `.kit/harness/AGENTS.base.md`: the base rules every agent follows first. A project that does not use the harness has no such file, so it ignores this line.
 
 ## 2. Standing rules
 

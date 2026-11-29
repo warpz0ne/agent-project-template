@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.1.0
+
+- Three optional choices in `copier.yml`: `use_our_harness` (default yes), `use_our_memory_kit`
+  (default no, always asked) and `harness_memory_rules` (default follows the memory kit; asks for
+  `memory_store` as owner/name). New refs: `harness_ref` default v0.5.0, `memory_kit_ref` default v1.1.0,
+  `template_ref` default v1.1.0. Hidden `harness_url`, `memory_kit_url` and `template_url` let tests use fixtures.
+- Tasks add each chosen submodule with `git submodule add -b stable` and check out the pinned tag, so
+  `.gitmodules` records `branch = stable`. Turning a choice off with `copier update` runs
+  `git submodule deinit -f` and `git rm -f` for that submodule. The tasks stay safe to run again.
+- New `agents.yml` in each project records the choices for the kit tools.
+- `AGENTS.md`, `CLAUDE.md` and `.gemini/settings.json` are templated and list only the parts the
+  project uses. Memory lines appear only when the harness memory rules are on.
+- `ci.yml` is the harness caller (job `ci`) when the harness is used. Otherwise it is a local job
+  `ci-ok` with gitleaks secret scanning and an optional test command, so every project has one required gate.
+- Tests: `tests/test_combinations.py` renders all eight combinations from local fixtures and tests
+  a flip with `copier update`. `tests/test_kit_layout.py` follows the new questions.
+- Contract change: none. This release does not change any `contracts.json`.
+- Migration from v1.0.0: see the README. Run `copier update`, commit `agents.yml`, and re-add the
+  submodules with `-b stable`.
+
 ## v1.0.0
 
 - Split from personal-agent-harness v0.3.5, with its public history.

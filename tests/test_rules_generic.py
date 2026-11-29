@@ -158,7 +158,10 @@ def render(**ctx):
         if ctx else jinja2.Environment().from_string(src).render()
 
 
-@pytest.mark.parametrize("ctx,name", [({}, "Hub"), ({"owner_contact": "Ops Bot"}, "Ops Bot")])
+CHOICES = {"use_our_harness": True, "harness_memory_rules": False, "use_our_memory_kit": False}
+
+
+@pytest.mark.parametrize("ctx,name", [(dict(CHOICES), "Hub"), (dict(CHOICES, owner_contact="Ops Bot"), "Ops Bot")])
 def test_agents_renders(ctx, name):
     out = render(**ctx)
     assert "{{" not in out and "}}" not in out and "{%" not in out

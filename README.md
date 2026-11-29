@@ -11,24 +11,62 @@ Part of a three-repo set: [agent-harness](https://github.com/warpz0ne/agent-harn
 ## Start a project
 
 ```bash
-copier copy --trust --vcs-ref v1.0.0 gh:warpz0ne/agent-project-template my-project
+copier copy --trust --vcs-ref v1.1.0 gh:warpz0ne/agent-project-template my-project
 ```
 
-`--trust` lets Copier run the setup tasks in `copier.yml` (git init, then add and pin the two
-submodules). Questions: `project_name`, `owner_contact` (what the main agent is called,
-default Hub), `harness_ref` (default v0.4.0), `template_ref` (default v1.0.0).
+`--trust` lets Copier run the setup tasks in `copier.yml` (git init, then add and pin the
+submodules you chose).
+
+## The three choices
+
+Copier asks `project_name` and `owner_contact` (what the main agent is called, default Hub). It
+then asks three independent choices. Each one can be answered on its own.
+
+1. `use_our_harness` (default yes) pins agent-harness at `.kit/harness` and asks for `harness_ref`
+   (default v0.5.0). The project then gets the harness rules, the review lanes and the shared CI gate.
+2. `use_our_memory_kit` (default no) pins personal-memory-kit at `.kit/memory` and asks for
+   `memory_kit_ref` (default v1.1.0). The project then gets the kit's tools for a memory store.
+   This question is always asked, even when the harness is not used.
+3. `harness_memory_rules` (default follows `use_our_memory_kit`) turns on the harness memory rules:
+   write each lasting fact through to a memory store, and flush at handoff. It is asked only when the
+   harness is used, and it then asks for `memory_store` in the form owner/name. A store you bring
+   yourself (without the memory kit) must pass the memory-store contract test in its own repo.
+
+This template (`.kit/template`, `template_ref` default v1.1.0) is always pinned. It holds the
+standards and tools that every project reads.
 
 ## What lands in the project
 
-- Thin root files: `AGENTS.md`, `CLAUDE.md`, `.gemini/settings.json`, `docs/STATUS.md`.
-  They point at the kit and hold only project-specific text.
-- Two submodules, pinned by tag: `.kit/harness` (agent-harness) and `.kit/template` (this repo).
-- `.github/workflows/ci.yml`: a short caller of the reusable `project-ci.yml` in agent-harness.
-  Set its `test_cmd` input to your own test command.
+- Thin root files: `AGENTS.md`, `CLAUDE.md`, `.gemini/settings.json`, `docs/STATUS.md`. They point at
+  the kit and hold only project-specific text. They list only the rule files of the parts you chose,
+  and never mention a part you did not choose.
+- `agents.yml`: records the choices (harness, memory rules, memory kit, memory store, contract
+  majors) in a small YAML subset that the kit tools read. Agents read it first.
+- The submodules you chose, each added with `git submodule add -b stable`, so `.gitmodules` records
+  `branch = stable`, and each checked out at the release tag you named.
+- `.github/workflows/ci.yml`: with the harness, a short caller of the reusable `project-ci.yml` in
+  agent-harness (job `ci`). Without the harness, a local job `ci-ok` that runs secret scanning
+  (gitleaks) and an optional test command, so every project has one required gate. Set `test_cmd`
+  (or `TEST_CMD`) to your own test command.
 - `.github/dependabot.yml`: weekly, one grouped pull request for submodule and workflow-tag bumps.
 
-Agents read `.kit/harness/AGENTS.base.md`, then `.kit/template/standards/INDEX.md` and every file
-it lists. If a submodule is missing they stop and run `git submodule update --init`.
+## Stable branch pins
+
+Each of the three repos has a `stable` branch that moves only to release tags. Because the
+submodules are added with `-b stable`, Dependabot's `gitsubmodule` updater opens a bump pull request
+only when a release lands, and not for every commit on `main`.
+
+## Change a choice later
+
+Edit nothing by hand. Run `copier update` with the new answer, for example:
+
+```bash
+copier update --trust --data use_our_harness=false --data use_our_memory_kit=false
+```
+
+Copier re-renders the root files, and the tasks add the submodule for a choice you turned on, or
+run `git submodule deinit -f` and `git rm -f` for a choice you turned off. The update needs a clean
+git tree, so commit first. Turning a choice on works the same way, and `agents.yml` follows the answers.
 
 ## How updates reach projects
 
@@ -38,6 +76,18 @@ it and merge. No project file changes.
 
 Use `copier update` only when a root file of the skeleton changes (see the CHANGELOG). It is safe
 to run again: a submodule path that already exists is left alone.
+
+## Migrating a v1.0.0 project
+
+A v1.0.0 project has no `agents.yml`, and its submodules were added without `-b stable`. Both still
+work, because a missing `agents.yml` means the old behaviour. To move to v1.1.0, run
+`copier update --trust --vcs-ref v1.1.0`, answer the three choices, and commit the new `agents.yml`.
+Then re-add each submodule so it follows the stable branch: remove it with
+`git submodule deinit -f .kit/harness && git rm -f .kit/harness`, then add it again with
+`git submodule add -b stable https://github.com/warpz0ne/agent-harness .kit/harness` and check out
+the release tag. Do the same for `.kit/template`. Alternatively, run
+`git config -f .gitmodules submodule.<path>.branch stable` for each submodule and commit
+`.gitmodules`.
 
 ## Layout
 
@@ -60,4 +110,6 @@ pip install pytest jinja2 copier==9.19.1
 python -m pytest -q -p no:cacheprovider
 ```
 
-The render test is skipped when `copier` is not installed; CI always runs it.
+The render tests are skipped when `copier` is not installed; CI always runs them. They build local
+fixture repos and render all eight combinations of the three choices with the setup tasks, plus a
+test that turns choices off with `copier update`.

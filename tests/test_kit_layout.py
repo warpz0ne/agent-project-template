@@ -61,10 +61,16 @@ def test_skeleton_agents_reaches_rules_only_through_the_kit():
 
 
 def test_skeleton_imports_the_kit_for_each_agent():
-    claude = (SKELETON / "CLAUDE.md").read_text(encoding="utf-8").split()
-    assert claude == ["@AGENTS.md", "@.kit/harness/AGENTS.base.md", "@.kit/template/standards/INDEX.md"]
-    gemini = (SKELETON / ".gemini" / "settings.json").read_text(encoding="utf-8")
-    assert '["AGENTS.md", ".kit/harness/AGENTS.base.md", ".kit/template/standards/INDEX.md"]' in gemini
+    claude = (SKELETON / "CLAUDE.md.jinja").read_text(encoding="utf-8")
+    assert "@AGENTS.md" in claude
+    assert "{% if use_our_harness %}@.kit/harness/AGENTS.base.md" in claude
+    assert "@.kit/template/standards/INDEX.md" in claude
+    assert "{% if use_our_memory_kit %}@.kit/memory/framework/AGENTS-BASE.md" in claude
+    gemini = (SKELETON / ".gemini" / "settings.json.jinja").read_text(encoding="utf-8")
+    assert '"AGENTS.md"{% if use_our_harness %}, ".kit/harness/AGENTS.base.md"{% endif %}' in gemini
+    assert '".kit/template/standards/INDEX.md"{% if use_our_memory_kit %}, ".kit/memory/framework/AGENTS-BASE.md"' in gemini
+    assert not (SKELETON / "CLAUDE.md").exists(), "CLAUDE.md is now CLAUDE.md.jinja"
+    assert not (SKELETON / ".gemini" / "settings.json").exists(), "settings.json is now settings.json.jinja"
 
 
 def test_skeleton_holds_no_copy_of_rule_text():
@@ -87,9 +93,14 @@ def test_skeleton_holds_no_copy_of_rule_text():
 
 def test_ci_stub_is_a_thin_caller():
     text = (SKELETON / ".github" / "workflows" / "ci.yml.jinja").read_text(encoding="utf-8")
-    assert "uses: warpz0ne/agent-harness/.github/workflows/project-ci.yml@{{ harness_ref }}" in text
-    assert "test_cmd:" in text
-    assert "run:" not in text and "steps:" not in text
+    caller, local = text.split("{%- else -%}")
+    assert "uses: warpz0ne/agent-harness/.github/workflows/project-ci.yml@{{ harness_ref }}" in caller
+    assert "test_cmd:" in caller
+    assert "run:" not in caller and "steps:" not in caller
+    # without the harness there is still one required gate, with pinned actions and gitleaks
+    assert "ci-ok:" in local and "TEST_CMD" in local and "gitleaks_8.21.2_linux_x64" in local
+    assert "agent-harness" not in local
+    assert "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2" in local
     assert not (SKELETON / ".github" / "workflows" / "model-guard.yml").exists()
 
 
@@ -106,15 +117,23 @@ def test_copier_questions_and_tasks():
     text = (ROOT / "copier.yml").read_text(encoding="utf-8")
     assert "_subdirectory: skeleton" in text
     assert '_min_copier_version: "9.0.0"' in text
-    for q in ("project_name:", "owner_contact:", "harness_ref:", "template_ref:"):
-        assert q in text, q
-    assert "default: v0.4.0" in text and "default: v1.0.0" in text
+    for q in ("project_name:", "owner_contact:", "use_our_harness:", "harness_ref:", "use_our_memory_kit:",
+              "memory_kit_ref:", "harness_memory_rules:", "memory_store:", "template_ref:",
+              "harness_url:", "memory_kit_url:", "template_url:"):
+        assert re.search(rf"^{q}", text, re.M), q
+    assert "default: v0.5.0" in text and "default: v1.1.0" in text
+    assert text.count("when: false") == 3  # the three hidden url questions
     assert "git init -b main" in text
-    assert ".kit/harness" in text and ".kit/template" in text
-    assert "https://github.com/warpz0ne/agent-harness" in text
-    assert "https://github.com/warpz0ne/agent-project-template" in text
+    for path in (".kit/harness", ".kit/template", ".kit/memory"):
+        assert path in text
+    for url in ("https://github.com/warpz0ne/agent-harness", "https://github.com/warpz0ne/agent-project-template",
+                "https://github.com/warpz0ne/personal-memory-kit"):
+        assert url in text
     # idempotent for `copier update`: each submodule add is skipped when the path exists
-    assert text.count("[ -e .kit/") == 2
+    assert text.count("[ -e .kit/") == 3
+    assert text.count("git submodule add -b stable") == 3
+    # a switched-off choice removes its submodule
+    assert text.count("git submodule deinit -f") == 2 and text.count("git rm -f") == 2
 
 
 # --- a real render (needs copier; CI installs it) -------------------------------------------------
@@ -123,7 +142,9 @@ def test_copier_questions_and_tasks():
                     reason="copier is not installed locally; CI installs copier==9.19.1 and runs this test")
 def test_copier_render_with_tasks_skipped(tmp_path):
     src = tmp_path / "tpl"
-    shutil.copytree(ROOT, src, ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc"))
+    src.mkdir()
+    shutil.copy(ROOT / "copier.yml", src / "copier.yml")
+    shutil.copytree(SKELETON, src / "skeleton")
     out = tmp_path / "proj"
     r = subprocess.run(
         ["copier", "copy", "--defaults", "--skip-tasks", "--data", "project_name=Demo",
@@ -131,12 +152,12 @@ def test_copier_render_with_tasks_skipped(tmp_path):
         capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stdout + r.stderr
     for name in ("AGENTS.md", "CLAUDE.md", ".gemini/settings.json", ".github/workflows/ci.yml",
-                 ".github/dependabot.yml", "docs/STATUS.md", ".copier-answers.yml"):
+                 ".github/dependabot.yml", "docs/STATUS.md", ".copier-answers.yml", "agents.yml"):
         assert (out / name).is_file(), name
     assert not (out / ".github" / "workflows" / "model-guard.yml").exists()
     assert not (out / ".kit").exists()  # tasks skipped: the submodules are not added here
     ci = (out / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    assert "agent-harness/.github/workflows/project-ci.yml@v0.4.0" in ci
+    assert "agent-harness/.github/workflows/project-ci.yml@v0.5.0" in ci
     agents = (out / "AGENTS.md").read_text(encoding="utf-8")
     assert "Ops Bot" in agents and "Demo" in agents
     for f in out.rglob("*"):
@@ -144,4 +165,7 @@ def test_copier_render_with_tasks_skipped(tmp_path):
             t = f.read_text(encoding="utf-8")
             assert "{{" not in t and "{%" not in t, f
     answers = (out / ".copier-answers.yml").read_text(encoding="utf-8")
-    assert "harness_ref: v0.4.0" in answers and "template_ref: v1.0.0" in answers
+    assert "harness_ref: v0.5.0" in answers and "template_ref: v1.1.0" in answers
+    assert "use_our_harness: true" in answers and "use_our_memory_kit: false" in answers
+    agents_yml = (out / "agents.yml").read_text(encoding="utf-8")
+    assert "use_ours: true" in agents_yml and "use_our_kit: false" in agents_yml
