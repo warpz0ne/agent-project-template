@@ -4,7 +4,7 @@
 
 - Three optional choices in `copier.yml`: `use_our_harness` (default yes), `use_our_memory_kit`
   (default no, always asked) and `harness_memory_rules` (default follows the memory kit; asks for
-  `memory_store` as owner/name). New refs: `harness_ref` default v0.5.0, `memory_kit_ref` default v1.1.0,
+  `memory_store` as owner/name). New refs: `harness_ref` default v0.5.0, `memory_kit_ref` default v1.1.1,
   `template_ref` default v1.1.0. Hidden `harness_url`, `memory_kit_url` and `template_url` let tests use fixtures.
 - Tasks add each chosen submodule with `git submodule add -b stable` and check out the pinned tag, so
   `.gitmodules` records `branch = stable`. Turning a choice off with `copier update` runs
