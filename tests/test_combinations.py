@@ -71,7 +71,7 @@ def fixtures(tmp_path_factory):
         # git blocks file:// submodules by default; the fixtures need them.
         "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "protocol.file.allow", "GIT_CONFIG_VALUE_0": "always",
     }
-    tags = ["v0.5.0", "v1.1.0"]
+    tags = ["v0.5.0", "v1.1.0", "v1.1.1"]
     # Clone first: the url rewrites below would also catch a GitHub fallback source.
     harness_dir, memory_dir = base / "harness-fixture", base / "memory-fixture"
     harness, harness_head = clone_real(source_of("harness"), harness_dir, tags)

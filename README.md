@@ -25,7 +25,7 @@ then asks three independent choices. Each one can be answered on its own.
 1. `use_our_harness` (default yes) pins agent-harness at `.kit/harness` and asks for `harness_ref`
    (default v0.5.0). The project then gets the harness rules, the review lanes and the shared CI gate.
 2. `use_our_memory_kit` (default no) pins personal-memory-kit at `.kit/memory` and asks for
-   `memory_kit_ref` (default v1.1.0). The project then gets the kit's tools for a memory store.
+   `memory_kit_ref` (default v1.1.1). The project then gets the kit's tools for a memory store.
    This question is always asked, even when the harness is not used.
 3. `harness_memory_rules` (default follows `use_our_memory_kit`) turns on the harness memory rules:
    write each lasting fact through to a memory store, and flush at handoff. It is asked only when the

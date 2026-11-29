@@ -37,7 +37,7 @@ use_our_memory_kit:
 memory_kit_ref:
   type: str
   help: Which personal-memory-kit tag should the project pin?
-  default: v1.1.0
+  default: v1.1.1
   when: "{{ use_our_memory_kit }}"
   validator: >-
     {% if not (memory_kit_ref | regex_search('^(v[0-9]+[.][0-9]+[.][0-9]+|[0-9a-f]{40})$')) %}
