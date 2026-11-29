@@ -17,8 +17,8 @@ terms-and-secrets.md: they still apply in every phase.
 
 ## 3. Every deliverable repo has a remote from day one
 
-Every deliverable repo gets a hosted Git remote from day one, so the branch, PR, cross-vendor
-review, approval card and ledger flow applies to every release.
+Every deliverable repo gets a hosted Git remote from day one, so the branch, PR, review,
+approval card and ledger flow applies to every release.
 
 ## 4. Render mockups from synthetic data only
 

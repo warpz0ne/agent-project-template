@@ -1,6 +1,8 @@
 {% if use_our_harness -%}
 # Thin caller. The checks live in the reusable workflow in agent-harness, pinned by tag.
 # Bump the tag (or let Dependabot do it) to pick up new checks.
+# The required status check in the branch ruleset is exactly `ci / ci-ok` (this job is named `ci`, the
+# reusable workflow's job is named `ci-ok`, and GitHub shows them joined). A bare `ci-ok` will not match.
 name: ci
 
 on:
@@ -20,7 +22,7 @@ jobs:
       test_cmd: ''
 {%- else -%}
 # The one required gate for this project: secret scanning plus your own test command.
-# Make the job `ci-ok` a required check in the branch ruleset.
+# The required status check in the branch ruleset is exactly `ci-ok` (the job name, with no prefix).
 name: ci
 
 on:

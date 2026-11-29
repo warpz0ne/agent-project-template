@@ -33,7 +33,10 @@ then asks three independent choices. Each one can be answered on its own.
    yourself (without the memory kit) must pass the memory-store contract test in its own repo.
 
 This template (`.kit/template`, `template_ref` default v1.1.0) is always pinned. It holds the
-standards and tools that every project reads.
+standards and tools that every project reads. The standards stay vendor-neutral: the rule about
+which vendor may review and test belongs to the harness (`.kit/harness/AGENTS.base.md`), so the
+standards only say to follow the harness's review rule when the harness is on, and they impose no
+vendor requirement when it is off.
 
 ## What lands in the project
 
@@ -48,6 +51,11 @@ standards and tools that every project reads.
   agent-harness (job `ci`). Without the harness, a local job `ci-ok` that runs secret scanning
   (gitleaks) and an optional test command, so every project has one required gate. Set `test_cmd`
   (or `TEST_CMD`) to your own test command.
+- The one required status check, which the branch ruleset must name exactly. When the harness is
+  on, the required status is exactly `ci / ci-ok`: the caller job is `ci`, the reusable workflow's
+  job is `ci-ok`, and GitHub joins them. When the harness is off, the required status is exactly
+  `ci-ok`. A rule written for one form never matches the other. The rendered `ci.yml` states the
+  one that applies, in a comment at the top.
 - `.github/dependabot.yml`: weekly, one grouped pull request for submodule and workflow-tag bumps.
 
 ## Stable branch pins
@@ -110,6 +118,16 @@ pip install pytest jinja2 copier==9.19.1
 python -m pytest -q -p no:cacheprovider
 ```
 
-The render tests are skipped when `copier` is not installed; CI always runs them. They build local
-fixture repos and render all eight combinations of the three choices with the setup tasks, plus a
-test that turns choices off with `copier update`.
+The render tests are skipped when `copier` is not installed; CI always runs them. They render all
+eight combinations of the three choices with the setup tasks, plus a test that turns choices off
+with `copier update`. The harness and the memory kit in those fixtures are real: each is a
+`file://` clone of the real repo at its current HEAD, taken from `HARNESS_SRC` or `MEMORY_KIT_SRC`
+if set, else from a sibling folder, else from GitHub. A clone that fails fails the tests.
+
+In every combination the tests check what applies. With the harness on, the real
+`scripts/kit_check.py` runs against the render. With the harness off, the render's own `ci-ok` gate
+is checked and nothing in the render may name the harness. When you bring your own store, the real
+`framework/tools/store_contract.py` runs against a fixture store with a valid `memory-store.yml`,
+and against stores with a wrong contract major, a write mode other than `pull_request`, a missing
+required check, a bad merge policy and a missing gate path, which it must reject. No rendered
+file may contain a `REPLACE_` placeholder.

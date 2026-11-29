@@ -1,11 +1,16 @@
 """Render every combination of the three optional choices, with the setup tasks, from local fixtures.
 
-The three upstream repos are replaced by tiny local git repos, so no network is needed. Each fixture
-has a `stable` branch and the release tags the template pins. Needs copier; CI installs it.
+The template is copied into a local git repo. The harness and the memory kit are real: each is a file://
+clone of the real repo at its current HEAD (with a `stable` branch and the release tags the template pins),
+so the real `scripts/kit_check.py` and the real `framework/tools/store_contract.py` run, not stand-ins.
+Where the clone comes from, in order: the env var HARNESS_SRC or MEMORY_KIT_SRC, a sibling folder
+(../agent-harness, ../personal-memory-kit), then GitHub. A source that cannot be cloned fails the tests;
+nothing is skipped quietly. Needs copier; CI installs it.
 """
 import itertools
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -18,39 +23,19 @@ pytestmark = pytest.mark.skipif(
 
 ROOT = Path(__file__).resolve().parent.parent
 STORE = "example-org/example-memory"
+SOURCES = {
+    "harness": ("HARNESS_SRC", "agent-harness"),
+    "memory": ("MEMORY_KIT_SRC", "personal-memory-kit"),
+}
 
-# A minimal stand-in for the harness's scripts/kit_check.py: it only checks that paths exist.
-KIT_CHECK_STUB = '''\
-"""Stub kit check for fixtures: only checks that the pinned paths exist."""
-import sys
-from pathlib import Path
 
-missing = [p for p in sys.argv[1:] if not Path(p).exists()]
-if missing:
-    print("missing: " + ", ".join(missing))
-    sys.exit(1)
-'''
-
-# A minimal stand-in for the memory kit's framework/tools/store_contract.py: a store passes when it has a
-# MEMORY.md index and every memory file the index links to exists.
-STORE_CONTRACT_STUB = '''\
-"""Stub store contract check for fixtures: MEMORY.md exists and every file it links to exists."""
-import re
-import sys
-from pathlib import Path
-
-store = Path(sys.argv[1])
-index = store / "MEMORY.md"
-if not index.is_file():
-    print("missing MEMORY.md")
-    sys.exit(1)
-links = re.findall(r"\\]\\(([^)]+)\\)", index.read_text(encoding="utf-8"))
-missing = [name for name in links if not (store / name).is_file()]
-if missing:
-    print("dangling index links: " + ", ".join(missing))
-    sys.exit(1)
-print(f"store ok: {len(links)} memories")
-'''
+def source_of(kind):
+    """Where the real repo is cloned from: env var, then a sibling folder, then GitHub."""
+    var, name = SOURCES[kind]
+    if os.environ.get(var):
+        return os.environ[var]
+    sibling = ROOT.parent / name
+    return str(sibling) if sibling.is_dir() else f"https://github.com/warpz0ne/{name}"
 
 
 def git(cwd, *args):
@@ -64,18 +49,17 @@ def commit_all(repo, message="fixture"):
     git(repo, "commit", "-q", "--allow-empty", "-m", message)
 
 
-def make_repo(path, files, tags):
-    path.mkdir(parents=True)
-    for rel, text in files.items():
-        target = path / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8")
-    git(path, "init", "-q", "-b", "main")
-    commit_all(path, "release")
-    git(path, "branch", "stable")
+def clone_real(source, path, tags):
+    """A file:// fixture clone of a real repo at its current HEAD, with `stable` and the release tags on HEAD."""
+    url = f"file://{Path(source).resolve()}" if Path(source).is_dir() else source
+    r = subprocess.run(["git", "clone", "-q", url, str(path)], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, f"cannot clone {source} (fixtures are never skipped):\n{r.stdout}{r.stderr}"
+    head = git(path, "rev-parse", "HEAD").strip()
+    git(path, "checkout", "-q", "--detach")
+    git(path, "branch", "-f", "stable", head)
     for tag in tags:
-        git(path, "tag", tag)
-    return f"file://{path}"
+        git(path, "tag", "-f", tag, head)
+    return f"file://{path}", head
 
 
 @pytest.fixture(scope="module")
@@ -88,6 +72,10 @@ def fixtures(tmp_path_factory):
         "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "protocol.file.allow", "GIT_CONFIG_VALUE_0": "always",
     }
     tags = ["v0.5.0", "v1.1.0"]
+    # Clone first: the url rewrites below would also catch a GitHub fallback source.
+    harness_dir, memory_dir = base / "harness-fixture", base / "memory-fixture"
+    harness, harness_head = clone_real(source_of("harness"), harness_dir, tags)
+    memory, memory_head = clone_real(source_of("memory"), memory_dir, tags)
     # `copier update` also re-creates the old version in a scratch folder and runs the tasks there,
     # without our --data. Rewrite the real urls to the fixtures so that step stays local too.
     real = {"harness-fixture": "agent-harness", "memory-fixture": "personal-memory-kit",
@@ -98,16 +86,6 @@ def fixtures(tmp_path_factory):
         env[f"GIT_CONFIG_VALUE_{i}"] = f"https://github.com/warpz0ne/{name}"
     saved = {k: os.environ.get(k) for k in env}
     os.environ.update(env)
-    harness = make_repo(base / "harness-fixture", {
-        "AGENTS.base.md": "# Base rules\n",
-        "contracts.json": json.dumps({"harness_rules": "1.0"}) + "\n",
-        "scripts/kit_check.py": KIT_CHECK_STUB,
-    }, tags)
-    memory = make_repo(base / "memory-fixture", {
-        "framework/AGENTS-BASE.md": "# Memory rules\n",
-        "contracts.json": json.dumps({"memory_store": "1.0"}) + "\n",
-        "framework/tools/store_contract.py": STORE_CONTRACT_STUB,
-    }, tags)
     # The template fixture is a copy of the shipped parts of this repo.
     tpl = base / "template-fixture"
     tpl.mkdir()
@@ -120,7 +98,8 @@ def fixtures(tmp_path_factory):
     git(tpl, "branch", "stable")
     git(tpl, "tag", "v1.1.0")  # one tag only, so copier records an unambiguous template version
     yield {"harness_url": harness, "memory_kit_url": memory, "template_url": f"file://{tpl}", "src": tpl,
-           "base": base, "memory_kit_dir": base / "memory-fixture"}
+           "base": base, "memory_kit_dir": memory_dir, "harness_dir": harness_dir,
+           "harness_head": harness_head, "memory_head": memory_head}
     for k, v in saved.items():
         if v is None:
             os.environ.pop(k, None)
@@ -159,16 +138,38 @@ def run_python(cwd, *args):
     return subprocess.run(["python3", "-I", *args], cwd=cwd, capture_output=True, text=True, timeout=120)
 
 
-def make_store(path, memories=("one.md", "two.md"), dangling=False):
-    """A fixture memory store: an index plus the memory files it links to."""
+STORE_YML = {
+    "contract": "1", "search": "python3 -c pass", "write": "pull_request",
+    "required_checks": "[ci, privacy-review]", "merge": "auto_on_green",
+    "gate_paths": "[.kit/**, .github/**, memory-store.yml]",
+}
+
+
+def make_store(path, **overrides):
+    """A fixture memory store holding a memory-store.yml. A None override leaves that key out."""
     path.mkdir(parents=True)
-    lines = [f"- [{m}]({m}) - a fixture memory" for m in memories]
-    for m in memories:
-        (path / m).write_text(f"---\nname: {m}\n---\nA fixture memory.\n", encoding="utf-8")
-    if dangling:
-        lines.append("- [gone](gone.md) - points at a missing file")
-    (path / "MEMORY.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    values = {**STORE_YML, **overrides}
+    lines = ["# fixture store, same shape as the kit starter", *(f"{k}: {v}" for k, v in values.items() if v is not None)]
+    (path / "memory-store.yml").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
+
+
+def jobs_of(workflow_text):
+    """The job ids of a workflow file, in order."""
+    jobs = workflow_text.split("\njobs:\n", 1)[1]
+    return re.findall(r"^  ([A-Za-z0-9_-]+):\s*$", jobs, re.M)
+
+
+def required_status(out):
+    """The status name a branch ruleset must require, worked out from the rendered workflow. A job that calls
+    a reusable workflow shows as `<caller job> / <called job>`; a plain job shows as its own name."""
+    text = (out / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    (caller,) = jobs_of(text)
+    if "uses: warpz0ne/agent-harness/.github/workflows/project-ci.yml@" not in text:
+        return caller
+    reusable = (out / ".kit/harness/.github/workflows/project-ci.yml").read_text(encoding="utf-8")
+    (called,) = jobs_of(reusable)
+    return f"{caller} / {called}"
 
 
 def tree(root, with_kit=True):
@@ -242,31 +243,45 @@ def test_combination_renders_only_what_was_chosen(fixtures, tmp_path, case):
     assert (out / ".kit/memory").exists() == kit
 
     if harness:
-        # the pinned harness's own check runs against what was rendered
-        check = [".kit/harness/scripts/kit_check.py", "agents.yml", "AGENTS.md", ".gitmodules", *sorted(expected)]
-        r = run_python(out, *check)
-        assert r.returncode == 0, r.stdout + r.stderr
-        r = run_python(out, check[0], "no-such-path")
-        assert r.returncode == 1 and "no-such-path" in r.stdout
+        # the real kit_check.py, from the pinned fixture clone of the real harness, runs against what was rendered
+        assert (out / ".kit/harness/scripts/kit_check.py").read_bytes() == (
+            fixtures["harness_dir"] / "scripts/kit_check.py").read_bytes()
+        r = run_python(out, ".kit/harness/scripts/kit_check.py")
+        assert r.returncode == 0 and "kit_check: ok" in r.stdout, r.stdout + r.stderr
+        assert "rules: memory rules " + ("on" if memory_rules else "off") in r.stdout
+        assert STORE not in r.stdout + r.stderr  # the checker never prints the store name
+        r = run_python(out, ".kit/harness/scripts/kit_check.py", "--paths", "no-such-path")
+        assert r.returncode == 1 and "missing: no-such-path" in r.stderr and "kit_check: FAILED" in r.stderr
     else:
-        assert not (out / ".kit/harness/scripts/kit_check.py").exists()
+        assert not (out / ".kit/harness").exists()
 
     rendered = tree(out, with_kit=False)
     for name, path in rendered.items():
         text = path.read_text(encoding="utf-8")
         assert "{{" not in text and "{%" not in text, name
-        if not harness:
-            assert "agent-harness" not in text and ".kit/harness" not in text, name
+        assert "REPLACE_" not in text, name + " still has a REPLACE_ placeholder"
+        if not harness and name != "agents.yml":  # agents.yml names the choice itself: `harness: use_ours: false`
+            assert "harness" not in text.lower(), name + " names the harness although it is off"
         if not kit:
             assert "personal-memory-kit" not in text and ".kit/memory" not in text, name
         if not memory_rules:
             assert STORE not in text and "memory store" not in text and "write-through" not in text.lower(), name
 
     ci = (out / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    status = "ci / ci-ok" if harness else "ci-ok"
+    assert required_status(out) == status
+    assert "is exactly `" + status + "`" in ci  # the rendered comment states the required status for this combination
     if harness:
-        assert "\n  ci:\n" in ci and "project-ci.yml@v0.5.0" in ci
+        assert jobs_of(ci) == ["ci"] and "project-ci.yml@v0.5.0" in ci
+        assert "gitleaks" not in ci  # the secret scan lives in the harness's reusable gate
     else:
-        assert "\n  ci-ok:\n" in ci and "gitleaks" in ci and "agent-harness" not in ci
+        # no harness: the render's own gate is the single `ci-ok` job, with a checksum-verified secret scan
+        assert jobs_of(ci) == ["ci-ok"] and "ci / ci-ok" not in ci
+        assert "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683" in ci
+        digest = re.search(r"GITLEAKS_SHA256: (\S+)", ci).group(1)
+        assert re.fullmatch(r"[0-9a-f]{64}", digest), digest
+        assert ci.index("sha256sum --check --strict") < ci.index("tar -xzf") < ci.index("gitleaks git")
+        assert 'if [ -n "$TEST_CMD" ]' in ci
 
     claude = (out / "CLAUDE.md").read_text(encoding="utf-8")
     assert ("@.kit/harness/AGENTS.base.md" in claude) == harness
@@ -282,25 +297,101 @@ def test_combination_renders_only_what_was_chosen(fixtures, tmp_path, case):
     assert ("`.kit/memory`" in agents_md) == kit
 
 
-def test_bring_your_own_store_passes_the_kit_store_contract(fixtures, tmp_path):
-    """Harness memory rules on, our memory kit off: the project has no .kit/memory, and the store is
-    checked with the kit's contract tool, run from a separate checkout of the kit."""
+def store_check(cwd, tool, store, *extra):
+    return run_python(cwd, str(tool), "check", "--root", str(store), *extra)
+
+
+def test_bring_your_own_store_passes_the_real_store_contract(fixtures, tmp_path):
+    """Harness memory rules on, our memory kit off: the project has no .kit/memory, and the store is checked
+    with the real store_contract.py from a fixture clone of the real memory kit at its current HEAD."""
     out = render(fixtures, tmp_path / "proj", True, False, True)
     agents = parse_agents_yml(out / "agents.yml")
     assert agents["harness"]["memory_rules"] is True and agents["memory"]["use_our_kit"] is False
     assert agents["memory"]["store"] == STORE and not (out / ".kit/memory").exists()
 
     tool = fixtures["memory_kit_dir"] / "framework/tools/store_contract.py"
-    assert tool.is_file()
+    assert git(fixtures["memory_kit_dir"], "rev-parse", "HEAD").strip() == fixtures["memory_head"]
     good = make_store(tmp_path / "store-good")
-    r = run_python(out, str(tool), str(good))
-    assert r.returncode == 0 and "store ok: 2 memories" in r.stdout, r.stdout + r.stderr
-    bad = make_store(tmp_path / "store-bad", dangling=True)
-    r = run_python(out, str(tool), str(bad))
-    assert r.returncode == 1 and "gone.md" in r.stdout
+    r = store_check(out, tool, good)
+    assert r.returncode == 0 and "store_contract: ok" in r.stdout, r.stdout + r.stderr
+    r = store_check(out, tool, good, "--probe", "example")
+    assert r.returncode == 0 and "probe: exit code 0" in r.stdout, r.stdout + r.stderr
+    cautious = make_store(tmp_path / "store-cautious", merge="cautious")
+    assert store_check(out, tool, cautious).returncode == 0
+
+
+# (case id, memory-store.yml overrides, text the real checker must print)
+STORE_REJECTIONS = [
+    ("wrong-contract-major", {"contract": "2"}, "contract must be 1"),
+    ("no-contract", {"contract": None}, "contract must be 1"),
+    ("write-direct", {"write": "direct"}, "write must be pull_request"),
+    ("write-missing", {"write": None}, "write must be pull_request"),
+    ("missing-ci-check", {"required_checks": "[privacy-review]"}, "required_checks must include ci"),
+    ("missing-privacy-check", {"required_checks": "[ci]"}, "required_checks must include privacy-review"),
+    ("checks-not-a-list", {"required_checks": "ci"}, "required_checks must be a list"),
+    ("bad-merge-policy", {"merge": "always"}, "merge must be cautious or auto_on_green"),
+    ("no-merge-policy", {"merge": None}, "merge must be cautious or auto_on_green"),
+    ("gate-path-kit-missing", {"gate_paths": "[.github/**, memory-store.yml]"}, "gate_paths must include .kit/**"),
+    ("gate-path-github-missing", {"gate_paths": "[.kit/**, memory-store.yml]"}, "gate_paths must include .github/**"),
+    ("gate-path-store-file-missing", {"gate_paths": "[.kit/**, .github/**]"}, "gate_paths must include memory-store.yml"),
+    ("no-gate-paths", {"gate_paths": None}, "gate_paths must be a list"),
+    ("no-search", {"search": None}, "search must be a non-empty command"),
+]
+
+
+@pytest.mark.parametrize("name,overrides,message", STORE_REJECTIONS, ids=[c[0] for c in STORE_REJECTIONS])
+def test_real_store_contract_rejects_a_bad_store(fixtures, tmp_path, name, overrides, message):
+    tool = fixtures["memory_kit_dir"] / "framework/tools/store_contract.py"
+    bad = make_store(tmp_path / "store", **overrides)
+    r = store_check(tmp_path, tool, bad)
+    assert r.returncode == 1 and message in r.stdout, name + ": " + r.stdout + r.stderr
+    assert "store_contract: ok" not in r.stdout
+
+
+def test_real_store_contract_rejects_a_missing_file_and_a_failing_probe(fixtures, tmp_path):
+    tool = fixtures["memory_kit_dir"] / "framework/tools/store_contract.py"
     empty = tmp_path / "store-empty"
     empty.mkdir()
-    assert run_python(out, str(tool), str(empty)).returncode == 1
+    r = store_check(tmp_path, tool, empty)
+    assert r.returncode == 1 and "memory-store.yml not found" in r.stdout
+    failing = make_store(tmp_path / "store-failing", search='"false"')  # quoted, so it is the word false and not a boolean
+    assert store_check(tmp_path, tool, failing).returncode == 0  # the file is valid; only the probe runs it
+    r = store_check(tmp_path, tool, failing, "--probe", "example")
+    assert r.returncode == 1 and "search probe must exit 0" in r.stdout
+
+
+@pytest.mark.parametrize("old,new,message", [
+    ("contract: 1", "contract: 2", "contract mismatch: harness_rules provides major 1"),
+    ("memory_rules: true", "memory_rules: false", "disagrees with agents.yml"),
+], ids=["wrong-contract-major", "answers-disagree"])
+def test_real_kit_check_rejects_a_project_that_disagrees_with_the_kit(fixtures, tmp_path, old, new, message):
+    out = render(fixtures, tmp_path / "proj", True, True, True)
+    agents = out / "agents.yml"
+    text = agents.read_text(encoding="utf-8")
+    assert old in text
+    agents.write_text(text.replace(old, new, 1), encoding="utf-8")
+    r = run_python(out, ".kit/harness/scripts/kit_check.py")
+    assert r.returncode == 1 and message in r.stderr, r.stdout + r.stderr
+
+
+def test_real_kit_check_rejects_a_missing_kit_file(fixtures, tmp_path):
+    out = render(fixtures, tmp_path / "proj", True, True, True)
+    (out / ".kit/memory/framework/AGENTS-BASE.md").unlink()
+    r = run_python(out, ".kit/harness/scripts/kit_check.py")
+    assert r.returncode == 1 and "missing: .kit/memory/framework/AGENTS-BASE.md" in r.stderr
+
+
+def test_the_template_has_no_placeholder_text():
+    """A REPLACE_ placeholder in a file that gets rendered would break the first CI run of a project."""
+    hits = [str(p.relative_to(ROOT)) for p in sorted((ROOT / "skeleton").rglob("*"))
+            if p.is_file() and "REPLACE_" in p.read_text(encoding="utf-8")]
+    assert not hits, f"placeholder left in: {hits}"
+
+
+def test_readme_states_the_required_status_for_each_combination():
+    text = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    assert "the required status is exactly `ci / ci-ok`" in text
+    assert "the required status is exactly `ci-ok`" in text
 
 
 UNSAFE_ANSWERS = [

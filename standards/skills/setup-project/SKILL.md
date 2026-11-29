@@ -57,7 +57,7 @@ These apply to every card, not just the closing one.
 ### PR approval card
 
 The owner never approves on GitHub. Every PR is first checked by a reviewer and
-a separate tester, both from a different company than the author. Then the
+a separate tester (with the harness, as its review rule says). Then the
 orchestrator sends them this executive card. Its parts come in this exact
 order:
 

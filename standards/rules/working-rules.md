@@ -22,9 +22,9 @@ never to the owner directly, except in the dire-need emergency described in AGEN
 
 - Every slice gets its own branch and PR, sized to what can be tested and reviewed well.
 - A script opens them (slice, sub-branch, PR); it is not left as a suggestion in a task list.
-- Never push to main. Nothing merges until its gates pass: a reviewer and a tester from a
-  different vendor than the builder, green CI, and the owner's approval where the project
-  requires it.
+- Never push to main. Nothing merges until its gates pass: the review and test passes the project
+  requires (with the harness, its review rule in `.kit/harness/AGENTS.base.md`), green CI, and
+  the owner's approval where the project requires it.
 
 ## 4. Per-phase scope budget
 

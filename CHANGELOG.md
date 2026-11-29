@@ -16,6 +16,20 @@
   `ci-ok` with gitleaks secret scanning and an optional test command, so every project has one required gate.
 - Tests: `tests/test_combinations.py` renders all eight combinations from local fixtures and tests
   a flip with `copier update`. `tests/test_kit_layout.py` follows the new questions.
+- The required status is stated exactly per combination: `ci / ci-ok` when the harness is on, `ci-ok`
+  when it is off. The README and a comment at the top of the rendered `ci.yml` say so, and the tests assert it.
+- The tests run the real checkers. The harness and the memory kit are `file://` clones of the real
+  repos at their current HEAD (the stub `kit_check.py` and `store_contract.py` are gone). With the harness
+  on, the real `kit_check.py` runs in every case. With the harness off, the render's own `ci-ok` gate is
+  checked and nothing may name the harness. When you bring your own store, the real `store_contract.py`
+  accepts a valid `memory-store.yml` and rejects a wrong contract major, a write mode other than
+  `pull_request`, a missing required check, a bad merge policy and a missing gate path. A clone that fails
+  fails the tests. `tests/test_combinations.py` also rejects any `REPLACE_` placeholder in rendered files.
+- The standards stay vendor-neutral when the harness is off. The cross-vendor review rule moved out of
+  `quality-and-review.md`, `working-rules.md`, `cost-and-models.md`, `delivery.md`,
+  `rendered-output-and-design.md`, the setup skill and `INDEX.md`. They now say to follow the harness's review
+  rule (`.kit/harness/AGENTS.base.md`) when the harness is on and impose no vendor requirement otherwise.
+  A test fails if any standards file imposes cross-vendor review again.
 - Contract change: none. This release does not change any `contracts.json`.
 - Migration from v1.0.0: see the README. Run `copier update`, commit `agents.yml`, and re-add the
   submodules with `-b stable`.
