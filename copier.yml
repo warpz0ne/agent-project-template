@@ -1,5 +1,11 @@
-# Copier settings for project-template. Run: copier copy <this repo> <your project>
-_subdirectory: template
+# Copier settings for agent-project-template.
+# Run: copier copy --trust --vcs-ref v1.0.0 gh:warpz0ne/agent-project-template my-project
+_subdirectory: skeleton
+_min_copier_version: "9.0.0"
+
+project_name:
+  type: str
+  help: What is the project called?
 
 owner_contact:
   type: str
@@ -7,3 +13,35 @@ owner_contact:
     What is your main agent / front door called? (the one agent that talks to the
     owner; every other agent sends its questions, cards and results there)
   default: Hub
+
+harness_ref:
+  type: str
+  help: Which agent-harness tag should the project pin?
+  default: v0.4.0
+  validator: >-
+    {% if not (harness_ref | regex_search('^v[0-9][0-9A-Za-z._-]*$')) %}
+    Use a release tag such as v0.4.0.
+    {% endif %}
+
+template_ref:
+  type: str
+  help: Which agent-project-template tag should the project pin?
+  default: v1.0.0
+  validator: >-
+    {% if not (template_ref | regex_search('^v[0-9][0-9A-Za-z._-]*$')) %}
+    Use a release tag such as v1.0.0.
+    {% endif %}
+
+# Tasks run inside the new project and need `copier copy --trust`. They are safe to run again
+# on `copier update`: a submodule path that already exists is left alone.
+_tasks:
+  - >-
+    [ -e .git ] || git init -b main
+  - >-
+    [ -e .kit/harness ] || git submodule add https://github.com/warpz0ne/agent-harness .kit/harness
+  - >-
+    git -C .kit/harness fetch --quiet --tags && git -C .kit/harness checkout --quiet "{{ harness_ref }}"
+  - >-
+    [ -e .kit/template ] || git submodule add https://github.com/warpz0ne/agent-project-template .kit/template
+  - >-
+    git -C .kit/template fetch --quiet --tags && git -C .kit/template checkout --quiet "{{ template_ref }}"

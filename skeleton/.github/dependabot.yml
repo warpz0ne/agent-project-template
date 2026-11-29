@@ -1,0 +1,21 @@
+# Opens one grouped pull request when the pinned kit submodules or the pinned workflow tag move.
+version: 2
+updates:
+  - package-ecosystem: gitsubmodule
+    directory: "/"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "kit:"
+    groups:
+      kit:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "kit:"
+    groups:
+      kit:
+        patterns: ["*"]

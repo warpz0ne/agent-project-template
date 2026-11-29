@@ -1,7 +1,8 @@
 """Generic checks on the template's standing rules, AGENTS.md and kit.
 
 Each rule file must exist and keep its key safeguards. Nothing under template/ or tests/ may carry
-owner-specific history (attributed quotations or dated decisions).
+owner-specific history (attributed quotations or dated decisions). Layout: skeleton/ is stamped
+into projects; standards/ and tools/ are read from the pinned submodule at .kit/template.
 """
 import re
 import subprocess
@@ -12,9 +13,10 @@ import jinja2
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-TEMPLATE = ROOT / "template"
-RULES = TEMPLATE / "rules"
-KIT = TEMPLATE / "skills" / "setup-project"
+SKELETON = ROOT / "skeleton"
+STANDARDS = ROOT / "standards"
+RULES = STANDARDS / "rules"
+KIT = STANDARDS / "skills" / "setup-project"
 
 # rule file -> phrases (whitespace-normalised) it must contain
 SAFEGUARDS = {
@@ -151,7 +153,7 @@ def test_readme_lists_every_rule_file():
 # --- AGENTS.md renders with the configurable orchestrator name ----------------------------------
 
 def render(**ctx):
-    src = (TEMPLATE / "AGENTS.md.jinja").read_text(encoding="utf-8")
+    src = (SKELETON / "AGENTS.md.jinja").read_text(encoding="utf-8")
     return jinja2.Environment(undefined=jinja2.StrictUndefined).from_string(src).render(**ctx) \
         if ctx else jinja2.Environment().from_string(src).render()
 
@@ -164,7 +166,8 @@ def test_agents_renders(ctx, name):
     assert f"The owner's single point of contact is the orchestrator, {name}" in s
     assert f"results to {name}" in s
     assert "Never send them directly to the owner." in s
-    assert "The reviewer and the tester always come from a different vendor" in s
+    assert ".kit/harness/AGENTS.base.md" in s and ".kit/template/standards/INDEX.md" in s
+    assert "git submodule update --init" in s
     assert "Masked secret boxes are the ONLY in-chat exception." in s
     assert "dire need" in s
     if name != "Hub":
@@ -172,7 +175,7 @@ def test_agents_renders(ctx, name):
 
 
 def test_status_skeleton_renders():
-    src = (TEMPLATE / "docs" / "STATUS.md.jinja").read_text(encoding="utf-8")
+    src = (SKELETON / "docs" / "STATUS.md.jinja").read_text(encoding="utf-8")
     out = jinja2.Environment().from_string(src).render(owner_contact="Ops Bot")
     assert "{{" not in out and "Ops Bot" in out
     for heading in ("## Now", "## Next", "## Blocked", "## Cards waiting", "## Done recently"):
@@ -187,14 +190,14 @@ def test_copier_default_contact():
 # --- no owner-specific history anywhere ---------------------------------------------------------
 
 # Public vendor data the model guard needs: retirement dates from the vendor's own page.
-DATE_EXEMPT = {TEMPLATE / "tools" / "model-guard" / "retired-claude-models.txt"}
+DATE_EXEMPT = {ROOT / "tools" / "model-guard" / "retired-claude-models.txt"}
 # Built from parts so this file does not match its own scan or a plain grep for them.
 FORBIDDEN = [re.compile(p, re.I) for p in ("owner" + "'s words", r"\brelay" + r"ed\b")]
 DATE = re.compile(r"20\d\d-\d\d-\d\d")
 
 
 def text_files():
-    for base in (TEMPLATE, ROOT / "tests"):
+    for base in (SKELETON, STANDARDS, ROOT / "tools", ROOT / "tests"):
         for p in sorted(base.rglob("*")):
             if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc":
                 yield p
@@ -243,6 +246,6 @@ def test_kickoff_checker_rejects_blank_template_and_accepts_filled_brief(tmp_pat
 @pytest.mark.parametrize("tool", ["deploy", "model-guard"])
 def test_tool_suites_pass(tool):
     r = subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s",
-                        str(TEMPLATE / "tools" / tool / "tests")],
+                        str(ROOT / "tools" / tool / "tests")],
                        cwd=ROOT, capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]

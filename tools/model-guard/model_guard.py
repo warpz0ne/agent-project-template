@@ -30,7 +30,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LIST = HERE / "retired-claude-models.txt"
 SOURCE = "https://platform.claude.com/docs/en/about-claude/model-deprecations.md"
-SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "site-packages"}
+SKIP_DIRS = {".git", ".kit", "node_modules", ".venv", "venv", "__pycache__", "site-packages"}
 CONFIG_NAME = ".model-guard.json"
 
 

@@ -224,7 +224,7 @@ class ScanTest(unittest.TestCase):
             self.assertFalse(any("private" in g for g in got), got)
 
     def test_ships_with_no_local_skips(self):
-        self.assertEqual(mg.SKIP_DIRS, {".git", "node_modules", ".venv", "venv", "__pycache__", "site-packages"})
+        self.assertEqual(mg.SKIP_DIRS, {".git", ".kit", "node_modules", ".venv", "venv", "__pycache__", "site-packages"})
         code = ("import importlib.util,sys;s=importlib.util.spec_from_file_location('m',sys.argv[1]);"
                 "m=importlib.util.module_from_spec(s);s.loader.exec_module(m);print(len(m.SKIP_FILES),len(m.SKIP_DIR_NAMES))")
         env = {k: v for k, v in os.environ.items() if not k.startswith("MODEL_GUARD_")}

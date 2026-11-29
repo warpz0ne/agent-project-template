@@ -3,7 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-KIT = Path(__file__).resolve().parent.parent / "template" / "skills" / "setup-project"
+KIT = Path(__file__).resolve().parent.parent / "standards" / "skills" / "setup-project"
 CHECK = KIT / "check_kickoff_brief.py"
 TEMPLATE = KIT / "kickoff-brief.md"
 

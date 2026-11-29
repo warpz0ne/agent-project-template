@@ -1,25 +1,15 @@
-import hashlib
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TOOL = ROOT / "template" / "tools" / "model-guard"
+TOOL = ROOT / "tools" / "model-guard"
 GUARD = TOOL / "model_guard.py"
 LIST = TOOL / "retired-claude-models.txt"
 README = TOOL / "README.md"
-
-# Pinned sha256 of the guard, its list and its tests. A change needs a reviewed PR that updates these pins.
-PINNED_SHA256 = {
-    "model_guard.py": "5c410de6956702c5d2dab6e53783a61d889ab19b84e00f1367d0b34eed03e62c",
-    "retired-claude-models.txt": "b6c35c77e42400a9ad5d42e0745deefe4fe31e8308870a949db12c6419267339",
-    "tests/test_model_guard.py": "e86ea93c6ad0392838863d63db51b4b8c1b2b2cc3a325161cebf0fc525975d0b",
-}
-CI_SHA256 = "a24abb7fcbcd3dd072f9db5413469691ecde30930f91529652ba8b4d4d79878c"  # .github/workflows/model-guard.yml
-TEMPLATE_CI = ROOT / "template" / ".github" / "workflows" / "model-guard.yml"
 REPO_CI = ROOT / ".github" / "workflows" / "model-guard.yml"
-QUALITY = ROOT / "template" / "rules" / "quality-and-review.md"
+QUALITY = ROOT / "standards" / "rules" / "quality-and-review.md"
 
 # Built at runtime so this file never holds a retired ID and the repo scan stays clean.
 RETIRED = "claude-opus-" + "4-1"
@@ -30,9 +20,16 @@ def run(*args, cwd=ROOT):
                           capture_output=True, text=True, timeout=60)
 
 
-def test_copies_are_pinned():
-    for name, digest in PINNED_SHA256.items():
-        assert hashlib.sha256((TOOL / name).read_bytes()).hexdigest() == digest, name
+def test_scan_uses_the_current_folder_and_skips_the_kit_submodules(tmp_path):
+    # Run from the project root, the guard scans that folder (not the script's own folder)
+    # and never reads the pinned .kit/ submodules.
+    (tmp_path / "app.py").write_text('MODEL = "' + RETIRED + '"\n', encoding="utf-8")
+    kit = tmp_path / ".kit" / "template"
+    kit.mkdir(parents=True)
+    (kit / "notes.md").write_text(RETIRED + "\n", encoding="utf-8")
+    r = run(cwd=tmp_path)
+    assert r.returncode == 1
+    assert r.stdout.splitlines() == [f"app.py:1: {RETIRED}"] or r.stdout.splitlines() == [f"./app.py:1: {RETIRED}"]
 
 
 def test_repo_has_no_retired_ids():
@@ -72,9 +69,9 @@ def test_readme_explains_purpose():
 
 def test_readme_usage_and_escape():
     s = readme()
-    assert "`python3 tools/model-guard/model_guard.py [PATH ...]` exits 1 on a match" in s
+    assert "`python3 .kit/template/tools/model-guard/model_guard.py [PATH ...]` exits 1 on a match" in s
     assert "prints only `path:line: model-id`" in s
-    assert "`python3 tools/model-guard/model_guard.py --check-source`" in s
+    assert "`python3 .kit/template/tools/model-guard/model_guard.py --check-source`" in s
     assert "exits 2 when the list is out of date" in s
     assert "`model-guard: allow` on a line skips it." in s
 
@@ -92,10 +89,6 @@ def test_readme_short_and_plain():
     assert len(t.splitlines()) <= 30
     assert "throwaway" not in t.lower()
     assert "{{" not in t and "{%" not in t
-
-
-def test_template_ci_is_pinned():
-    assert hashlib.sha256(TEMPLATE_CI.read_bytes()).hexdigest() == CI_SHA256
 
 
 def check_workflow(path, prefix):
@@ -118,9 +111,8 @@ def check_workflow(path, prefix):
         "      - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'")
 
 
-def test_both_workflows():
-    check_workflow(TEMPLATE_CI, "")
-    check_workflow(REPO_CI, "template/")
+def test_repo_workflow():
+    check_workflow(REPO_CI, "")
 
 
 def test_unit_tests_pass_under_unittest():

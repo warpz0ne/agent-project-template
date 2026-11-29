@@ -1,0 +1,16 @@
+skeleton/.github/dependabot.yml | # Opens one grouped pull request when the pinned kit submodules or the pinned workflow tag move.
+skeleton/.github/dependabot.yml | - package-ecosystem: github-actions
+skeleton/.github/workflows/ci.yml.jinja | The checks live in the reusable workflow in agent-harness, pinned by tag. # Bump the tag (or let Dep
+skeleton/AGENTS.md.jinja | New rules reach this project through a kit version bump. ## Emergency exception: dire need This narr
+skeleton/AGENTS.md.jinja | Run helpers in parallel when the pieces are independent. - Results and questions go up the chain to 
+standards/INDEX.md | See each folder's README. - `.kit/template/tools/browser/`: screenshot a page. - `.kit/template/tool
+standards/INDEX.md | Standing rules - `.kit/template/standards/rules/README.md`: terms used in the rules, and the file li
+standards/skills/setup-project/SKILL.md | Anything else, including any multi-line answer, is substantive. - Placeholders count as unfilled: em
+standards/skills/setup-project/SKILL.md | Its answer is recorded under `## How you'll open the result` in the brief and sets the deliverable p
+tools/browser/README.md | # browser A small Playwright helper so agents open, drive and screenshot pages themselves (`.kit/tem
+tools/deploy/README.md | Rule: `.kit/template/standards/rules/delivery.md` ("Production deploys go through guarded-deploy.sh"
+tools/deploy/README.md | ```bash .kit/template/tools/deploy/guarded-deploy.sh <owner>/<repo> <workdir> [--sha <40-hex>] [--wa
+tools/model-guard/README.md | Run it from the project root: it scans the current folder, not the folder the script lives in, and n
+tools/model-guard/README.md | With no path it scans the current folder. - `python3 .kit/template/tools/model-guard/model_guard.py 
+tools/model-guard/model_guard.py | SKIP_DIRS = {".git", ".kit", "node_modules", ".venv", "venv", "__pycache__", "site-packages"}
+tools/model-guard/tests/test_model_guard.py | self.assertEqual(mg.SKIP_DIRS, {".git", ".kit", "node_modules", ".venv", "venv", "__pycache__", "sit

@@ -4,12 +4,12 @@ Runs a production Worker deploy only when `main`'s `ci-ok` check is green at the
 and deploys only the bundle the guard itself built and scanned from a fresh checkout of that
 commit. Traffic moves only after the uploaded version is shown to be that bundle. Production D1
 migrations go through the same gate (see "Migrations" below).
-Rule: `rules/delivery.md` ("Production deploys go through guarded-deploy.sh").
+Rule: `.kit/template/standards/rules/delivery.md` ("Production deploys go through guarded-deploy.sh").
 
 ```bash
-tools/deploy/guarded-deploy.sh <owner>/<repo> <workdir> [--sha <40-hex>] [--wait <minutes>] -- npx wrangler deploy
-tools/deploy/guarded-deploy.sh <owner>/<repo> <workdir> [--sha <40-hex>] [--wait <minutes>] [--yes-noninteractive] -- npx wrangler d1 migrations apply <database_name> --remote
-tools/deploy/guarded-deploy.sh <owner>/<repo> <workdir> --emergency-rollback <version> -- npx wrangler rollback <version> [--message TEXT] [--name WORKER] [--yes]
+.kit/template/tools/deploy/guarded-deploy.sh <owner>/<repo> <workdir> [--sha <40-hex>] [--wait <minutes>] -- npx wrangler deploy
+.kit/template/tools/deploy/guarded-deploy.sh <owner>/<repo> <workdir> [--sha <40-hex>] [--wait <minutes>] [--yes-noninteractive] -- npx wrangler d1 migrations apply <database_name> --remote
+.kit/template/tools/deploy/guarded-deploy.sh <owner>/<repo> <workdir> --emergency-rollback <version> -- npx wrangler rollback <version> [--message TEXT] [--name WORKER] [--yes]
 ```
 
 `guarded-deploy.sh` only starts `guarded_deploy.py` with `python3 -I`. There is no override.

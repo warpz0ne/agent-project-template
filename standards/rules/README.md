@@ -11,7 +11,7 @@ Terms used throughout:
   sends its questions, cards and results to the orchestrator.
 - **A card** is a decision request shown to the owner by the orchestrator.
 
-If a rule here seems to conflict with the card rules in `skills/setup-project/SKILL.md`,
+If a rule here seems to conflict with the card rules in `.kit/template/standards/skills/setup-project/SKILL.md`,
 SKILL.md wins for card wording. How the repo separates reusable framework files from
 owner- and project-specific data is in framework-first.md.
 

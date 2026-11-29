@@ -4,7 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-KIT = Path(__file__).resolve().parent.parent / "template" / "skills" / "setup-project"
+KIT = Path(__file__).resolve().parent.parent / "standards" / "skills" / "setup-project"
 GOOD_Q = "In a sentence or two, what are you trying to achieve with this project?"
 CLOSING = "## How you'll open the result\n\nAnswer: Laptop.\n\n## Anything else we should have asked\n\nAnswer: Nothing else.\nFolded into: n/a\n"
 HEAD = "## What you're trying to achieve"

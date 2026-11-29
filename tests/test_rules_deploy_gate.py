@@ -9,7 +9,7 @@ workflow, a manual or direct route, or the gate itself and any way around it. Ea
 sentence must appear, exactly (whitespace normalised), in tests/deploy_gate_allowlist.txt with
 the file it lives in. A reviewer adds a sentence there only after checking it keeps every
 deploy behind guarded-deploy.sh. Stale allowlist entries fail too, so the list stays exact.
-Every file under template/ (any depth, .github and top-level files included) is scanned. Only
+Every file under skeleton/, standards/ and tools/ (any depth, .github and top-level files included) is scanned. Only
 *.pyc and a strict list of image and font types are skipped; every other file must be readable
 UTF-8 text of a known type, or the test fails instead of skipping it (a PDF fails: it can't be
 reviewed). A scanned file must also be plain ASCII apart from a small explicit list of
@@ -18,7 +18,7 @@ or a non-ASCII letter fails, so a hidden or other-language rule can't slip past 
 Pure-ASCII spellings of other characters fail too: HTML character references (&#97; &#x61;
 &amp;), backslash escapes (\\uXXXX, \\UXXXXXXXX, \\xXX, \\N{...}, octal like \\145) and
 percent-encoded letters (%65), apart from the exact lines in ESCAPE_ALLOWED. Symlinks (file or
-directory) under template/ fail. In code files a backslash line continuation is joined and
+directory) under those folders fail. In code files a backslash line continuation is joined and
 empty quote pairs ('' and "") are dropped before the net runs, so a split word is still caught.
 """
 import os
@@ -30,8 +30,11 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-TEMPLATE = ROOT / "template"
-RULES = TEMPLATE / "rules"
+# Paths in the allowlist are relative to BASE. The scanned trees are the stamped skeleton and the
+# two folders projects read from the pinned submodule.
+BASE = ROOT
+TREES = [ROOT / "skeleton", ROOT / "standards", ROOT / "tools"]
+RULES = ROOT / "standards" / "rules"
 DELIVERY = RULES / "delivery.md"
 ALLOWLIST_FILE = ROOT / "tests" / "deploy_gate_allowlist.txt"
 ANCHOR = "delivery.md#production-deploys-go-through-guarded-deploysh"
@@ -80,14 +83,14 @@ BINARY_SUFFIXES = {".pyc", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico",
 # symbols. Never letters, combining marks or invisible/format characters.
 ALLOWED_NON_ASCII = set("\u2018\u2019\u201c\u201d\u2013\u2014\u2026\u00b7\u2605"
                         "\U0001f4b5\U0001f4dd\U0001f50e\U0001f534\U0001f7e1\U0001f7e2")
-# Pure-ASCII ways to spell another character. Any match anywhere under template/ fails.
+# Pure-ASCII ways to spell another character. Any match anywhere in the scanned folders fails.
 ESCAPES = re.compile(
     r"&#[0-9]+;|&#[xX][0-9a-fA-F]+;|&[A-Za-z][A-Za-z0-9]*;"  # HTML character references
     r"|\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{8}|\\x[0-9a-fA-F]{2}|\\N\{|\\[0-7]{1,3}"  # escapes
     r"|%[0-9A-Fa-f]{2}")  # percent-encoding (fails only when it decodes to an ASCII letter)
 # Reviewed lines (path, whitespace-normalised line) whose escape is legitimate code.
 ESCAPE_ALLOWED = {
-    ("skills/setup-project/check_kickoff_brief.py",  # regex backreferences \1 and \2
+    ("standards/skills/setup-project/check_kickoff_brief.py",  # regex backreferences \1 and \2
      r'r"^ {0,3}(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)$.*?(?:^ {0,3}(?:\1`*|\2~*)[ \t]*$|\Z)",'),
     ("tools/model-guard/model_guard.py", r'if b"\0" in data[:4096]:'),  # NUL byte test
     ("tools/deploy/guarded_deploy.py",  # NUL byte as a path separator in the bundle digest
@@ -169,19 +172,22 @@ def escape_problems(path_rel, text):
 
 
 def walk():
-    """Every path under TEMPLATE (os.walk sees symlinked dirs without following them)."""
-    for dirpath, dirnames, filenames in os.walk(TEMPLATE, followlinks=False):
-        for name in dirnames + filenames:
-            yield Path(dirpath) / name
+    """Every path under the scanned trees (os.walk sees symlinked dirs without following them)."""
+    for tree in TREES:
+        if tree.is_symlink():
+            yield tree
+        for dirpath, dirnames, filenames in os.walk(tree, followlinks=False):
+            for name in dirnames + filenames:
+                yield Path(dirpath) / name
 
 
 def classify():
     """Return (files to scan, problems). Problems fail test_every_file_is_readable_text."""
     files, problems = [], []
     for p in sorted(walk()):
-        r = p.relative_to(TEMPLATE)
+        r = p.relative_to(BASE)
         if p.is_symlink():
-            problems.append(f"{r}: symlink; template/ must hold real files and folders only")
+            problems.append(f"{r}: symlink; skeleton/, standards/ and tools/ must hold real files and folders only")
             continue
         if not p.is_file():
             continue
@@ -218,7 +224,7 @@ ALLOWED = load_allowlist()
 
 
 def rel(p):
-    return p.relative_to(TEMPLATE).as_posix()
+    return p.relative_to(BASE).as_posix()
 
 
 def unreviewed(path_rel, text):
@@ -231,7 +237,8 @@ def test_every_file_is_readable_text():
 
 
 def _classify_in(tmp_path, monkeypatch):
-    monkeypatch.setattr(sys.modules[__name__], "TEMPLATE", tmp_path)
+    monkeypatch.setattr(sys.modules[__name__], "BASE", tmp_path)
+    monkeypatch.setattr(sys.modules[__name__], "TREES", [tmp_path])
     return classify()
 
 
@@ -347,16 +354,19 @@ def test_typographic_punctuation_is_allowed(tmp_path, monkeypatch):
 
 def test_scan_covers_every_surface():
     names = {rel(p) for p in SCANNED}
-    assert "AGENTS.md.jinja" in names
-    assert "rules/delivery.md" in names and "rules/autonomy.md" in names
+    assert "skeleton/AGENTS.md.jinja" in names
+    assert "standards/INDEX.md" in names
+    assert "standards/rules/delivery.md" in names and "standards/rules/autonomy.md" in names
     for doc in ("tools/browser/README.md", "tools/model-guard/README.md",
                 "tools/deploy/guarded-deploy.sh", "tools/deploy/guarded_deploy.py"):
         assert doc in names, doc
-    assert ".github/workflows/model-guard.yml" in names
-    assert "docs/STATUS.md.jinja" in names
-    for p in TEMPLATE.rglob("*"):
-        if p.is_file() and p.suffix.lower() not in BINARY_SUFFIXES:
-            assert rel(p) in names, rel(p)
+    assert "skeleton/.github/workflows/ci.yml.jinja" in names
+    assert "skeleton/.github/dependabot.yml" in names
+    assert "skeleton/docs/STATUS.md.jinja" in names
+    for tree in TREES:
+        for p in tree.rglob("*"):
+            if p.is_file() and p.suffix.lower() not in BINARY_SUFFIXES and "__pycache__" not in p.parts:
+                assert rel(p) in names, rel(p)
 
 
 @pytest.mark.parametrize("path", SCANNED, ids=rel)
@@ -428,7 +438,7 @@ def test_allowlist_is_per_file():
 ])
 @pytest.mark.parametrize("rule", ["autonomy.md", "delivery.md"])
 def test_unreviewed_sentence_appended_to_a_rule_fails(rule, bad):
-    path = "rules/" + rule
+    path = "standards/rules/" + rule
     text = (RULES / rule).read_text(encoding="utf-8")
     assert unreviewed(path, text) == []
     # On a new line, and joined to the last line: the second is how the --yes-noninteractive

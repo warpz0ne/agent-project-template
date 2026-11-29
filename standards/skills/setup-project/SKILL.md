@@ -156,7 +156,7 @@ printed / shared with someone else, plus the one free-text path ("Other: type
 your answer", or the interface's own "Other" choice). It follows the card rules
 above. Its answer is recorded
 under `## How you'll open the result` in the brief and sets the deliverable per
-rule 1 of `rules/delivery.md` (the simplest thing they can open with zero setup).
+rule 1 of `.kit/template/standards/rules/delivery.md` (the simplest thing they can open with zero setup).
 
 ## Closing question (mandatory, never skipped)
 
@@ -215,6 +215,6 @@ requirement, some data, or a constraint? Tap "Other" to type your answer.
 ### Gate
 
 The orchestrator runs
-`python skills/setup-project/check_kickoff_brief.py docs/kickoff-brief.md` (it checks the opening and closing questions) and it must pass before
+`python3 .kit/template/standards/skills/setup-project/check_kickoff_brief.py docs/kickoff-brief.md` (it checks the opening and closing questions) and it must pass before
 kickoff is marked complete and before the brief is handed off. The coding lane
 runs it again and must not run clarify until it passes.
