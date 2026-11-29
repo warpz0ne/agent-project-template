@@ -26,7 +26,7 @@ artifact look complete. When much of it is sample, say so in the card's first li
 
 Use a written design rubric with anchors for each score: type and readability, layout and
 hierarchy, map legibility, print, tone of replies. Score it from rendered images, by a reviewer
-from a different company than the builder. Nothing visual reaches the owner until it passes.
+who did not build it (with the harness, its review rule says which vendor). Nothing visual reaches the owner until it passes.
 
 ## 5. Calibrate every rubric against a known-bad example
 

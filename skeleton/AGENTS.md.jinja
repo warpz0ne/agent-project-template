@@ -1,10 +1,24 @@
 # {{ project_name | default("Project") }}: AGENTS.md
 
-**Step 1, every agent:** read `.kit/harness/AGENTS.base.md`, then `.kit/template/standards/INDEX.md`
+**Step 1, every agent:** read `agents.yml` first (it says which parts of the kit this project uses),
+then {% if use_our_harness %}`.kit/harness/AGENTS.base.md`, then {% endif %}`.kit/template/standards/INDEX.md`
 and every file it lists, then `docs/STATUS.md` (what is in flight, what is blocked, the open owner decisions).
 
-If `.kit/harness` or `.kit/template` is missing or empty, stop and run `git submodule update --init`.
+If {% if use_our_harness %}`.kit/harness` or {% endif %}`.kit/template` is missing or empty, stop and run `git submodule update --init`.
 Never work without the rules.
+{% if use_our_harness and harness_memory_rules %}
+## Memory
+
+This project keeps its durable memory in the memory store named under `memory.store` in `agents.yml`.
+Write each lasting fact through to that store as soon as you learn it, and flush anything not yet
+written before you hand work to another agent or end your session. Changes to the store go in
+by pull request.
+{% endif %}{% if use_our_memory_kit %}
+## Memory kit
+
+The memory kit is pinned at `.kit/memory`. Its tools and rules are described in
+`.kit/memory/framework/AGENTS-BASE.md`; read that file before you use them.
+{% endif %}
 
 ## Talk to the orchestrator, not the owner
 

@@ -18,9 +18,9 @@ own interface or API and record where and when you read it. If you cannot, label
 ## 3. Lanes are written down per project
 
 Write down each project's lanes: which model or tool plays builder, reviewer and tester.
-Prefer lanes already paid for by an existing plan over metered ones. The reviewer and the
-tester stay from a different company than the builder. A review-only lane is never asked to
-make fixes. Any new paid service or spend still needs a card.
+Prefer lanes already paid for by an existing plan over metered ones. When the project uses
+the harness, its review rule in `.kit/harness/AGENTS.base.md` decides which vendor may review and
+test. A review-only lane is never asked to make fixes. Any new paid service or spend still needs a card.
 
 ## 4. A data rule decides which tester may see which code
 

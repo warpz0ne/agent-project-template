@@ -1,0 +1,12 @@
+# Which parts of the kit this project uses. Read by the kit's tools. Change a choice with `copier update`.
+schema: 1
+harness:
+  use_ours: {{ 'true' if use_our_harness else 'false' }}
+  contract: 1
+  memory_rules: {{ 'true' if (use_our_harness and harness_memory_rules) else 'false' }}
+template:
+  use_ours: true
+memory:
+  use_our_kit: {{ 'true' if use_our_memory_kit else 'false' }}
+  store: "{{ memory_store if (use_our_harness and harness_memory_rules) else '' }}"
+  contract: 1

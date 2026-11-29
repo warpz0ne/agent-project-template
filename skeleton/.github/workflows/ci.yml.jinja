@@ -1,5 +1,8 @@
+{% if use_our_harness -%}
 # Thin caller. The checks live in the reusable workflow in agent-harness, pinned by tag.
 # Bump the tag (or let Dependabot do it) to pick up new checks.
+# The required status check in the branch ruleset is exactly `ci / ci-ok` (this job is named `ci`, the
+# reusable workflow's job is named `ci-ok`, and GitHub shows them joined). A bare `ci-ok` will not match.
 name: ci
 
 on:
@@ -17,3 +20,44 @@ jobs:
       # Your project's own test command. Leave empty to run only the kit checks.
       # Example: test_cmd: 'python3 -m pytest -q'
       test_cmd: ''
+{%- else -%}
+# The one required gate for this project: secret scanning plus your own test command.
+# The required status check in the branch ruleset is exactly `ci-ok` (the job name, with no prefix).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci-ok:
+    runs-on: ubuntu-latest
+    env:
+      # Your project's own test command. Leave empty to run only secret scanning.
+      # Example: TEST_CMD: 'python3 -m pytest -q'
+      TEST_CMD: ''
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      # The archive is downloaded on its own and checked against a pinned SHA-256 before it is unpacked or run.
+      # When you bump GITLEAKS_VERSION, replace the checksum with the matching line from the release's
+      # gitleaks_<version>_checksums.txt.
+      - name: Install gitleaks (checksum verified)
+        env:
+          GITLEAKS_VERSION: 8.21.2
+          GITLEAKS_SHA256: 5bc41815076e6ed6ef8fbecc9d9b75bcae31f39029ceb55da08086315316e3ba
+        run: |
+          set -euo pipefail
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict -
+          mkdir "$RUNNER_TEMP/gitleaks"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/gitleaks" gitleaks
+      - run: $RUNNER_TEMP/gitleaks/gitleaks git --redact --no-banner .
+      - run: if [ -n "$TEST_CMD" ]; then bash -c "$TEST_CMD"; fi
+{%- endif %}

@@ -35,13 +35,16 @@ Only code rules decide whether an output is valid. The model may draft, but it n
 status. An unsupported drafted claim downgrades the output to a draft.
 Every project runs tools/model-guard in CI: a retired or deprecated Claude model ID fails the build.
 
-## 7. Cross-vendor review of the spec before any code
+## 7. Review of the spec before any code
 
-- Have a reviewer from a different vendor review the spec before any code is written.
+- Have a reviewer review the spec before any code is written.
 - Reuse one reviewer agent across rounds (send the reply and fresh attachments).
-- Set an explicit model per role, so the vendors really differ.
-- The reviewer and the tester always come from a different company than the builder.
+- Set an explicit model per role, so each role is a known model.
 - The tester is a separate pass from the reviewer.
+- Which vendor may review and test is the harness's review rule, not this template's. When the
+  project uses the harness (`agents.yml` says `harness.use_ours: true`), follow the review rule in
+  `.kit/harness/AGENTS.base.md`. Without the harness this template sets no vendor requirement for
+  reviewers or testers; the project's own rules decide.
 
 ## 8. Log usage completely
 

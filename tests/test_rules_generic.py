@@ -40,7 +40,7 @@ SAFEGUARDS = {
     "cost-and-models.md": [
         "Name the model explicitly on every agent launch",
         "Read it back from the vendor's own interface or API",
-        "The reviewer and the tester stay from a different company than the builder.",
+        "When the project uses the harness, its review rule in `.kit/harness/AGENTS.base.md` decides which vendor may review and test.",
         "Never skip or weaken a review, test or security check to save money.",
         "Bundle small related changes into one PR.",
         "Give a cost range before a metered run.",
@@ -70,7 +70,8 @@ SAFEGUARDS = {
         "feed the graders canned good and bad outputs",
         "Only code rules decide whether an output is valid.",
         "Every project runs tools/model-guard in CI",
-        "The reviewer and the tester always come from a different company than the builder.",
+        "follow the review rule in `.kit/harness/AGENTS.base.md`",
+        "Without the harness this template sets no vendor requirement for reviewers or testers",
         "The tester is a separate pass from the reviewer.",
     ],
     "rendered-output-and-design.md": [
@@ -107,7 +108,7 @@ SAFEGUARDS = {
         "Any new paid service or spend needs the owner's OK on a card first.",
         "Every scope change goes to the owner as a card before work continues",
         "Never push to main.",
-        "a reviewer and a tester from a different vendor than the builder, green CI",
+        "(with the harness, its review rule in `.kit/harness/AGENTS.base.md`), green CI",
         "Every project keeps docs/STATUS.md.",
         "The build never blocks on a card: each card has a default.",
         "An approval that is denied or expires is final for that action.",
@@ -158,7 +159,10 @@ def render(**ctx):
         if ctx else jinja2.Environment().from_string(src).render()
 
 
-@pytest.mark.parametrize("ctx,name", [({}, "Hub"), ({"owner_contact": "Ops Bot"}, "Ops Bot")])
+CHOICES = {"use_our_harness": True, "harness_memory_rules": False, "use_our_memory_kit": False}
+
+
+@pytest.mark.parametrize("ctx,name", [(dict(CHOICES), "Hub"), (dict(CHOICES, owner_contact="Ops Bot"), "Ops Bot")])
 def test_agents_renders(ctx, name):
     out = render(**ctx)
     assert "{{" not in out and "}}" not in out and "{%" not in out
@@ -249,3 +253,25 @@ def test_tool_suites_pass(tool):
                         str(ROOT / "tools" / tool / "tests")],
                        cwd=ROOT, capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+
+
+# The cross-vendor review rule belongs to the harness safety core only. The template's standards stay vendor-neutral,
+# so a project without the harness is not told which vendor must review or test its work.
+CROSS_VENDOR = re.compile(
+    r"(cross-vendor|different (company|vendor|ai vendor|provider)|other vendors?|from a different)", re.I)
+
+
+def test_standards_do_not_impose_cross_vendor_review():
+    offenders = []
+    for path in sorted(STANDARDS.rglob("*")):
+        if not path.is_file():
+            continue
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if CROSS_VENDOR.search(line):
+                offenders.append(f"{path.relative_to(ROOT)}:{n}: {line.strip()}")
+    assert not offenders, "the template standards must not impose cross-vendor review:\n" + "\n".join(offenders)
+
+
+def test_standards_point_at_the_harness_review_rule():
+    for name in ("quality-and-review.md", "working-rules.md", "cost-and-models.md"):
+        assert ".kit/harness/AGENTS.base.md" in flat(RULES / name), name
