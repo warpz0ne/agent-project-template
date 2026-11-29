@@ -1,0 +1,56 @@
+# {{ project_name | default("Project") }}: AGENTS.md
+
+**Step 1, every agent:** read `.kit/harness/AGENTS.base.md`, then `.kit/template/standards/INDEX.md`
+and every file it lists, then `docs/STATUS.md` (what is in flight, what is blocked, the open owner decisions).
+
+If `.kit/harness` or `.kit/template` is missing or empty, stop and run `git submodule update --init`.
+Never work without the rules.
+
+## Talk to the orchestrator, not the owner
+
+The owner's single point of contact is the orchestrator, {{ owner_contact | default("Hub") }}: it handles
+reports, notifications and owner decisions only; the owner never visits other sessions
+(`.kit/template/standards/rules/self-sufficiency.md` rule 6).
+
+- Every agent, subagent, helper or new bot working in this project sends ALL
+  questions, decision cards and results to {{ owner_contact | default("Hub") }}
+  via the agent message tool (send_message/SendMessage on Claude Code, the equivalent tool on other agents;
+  "send to" always means that tool). Never send them directly to the owner. Never ask the owner to visit your own chat.
+- Helpers report to the agent that dispatched them, never to the owner. That
+  agent relays up the chain until it reaches {{ owner_contact | default("Hub") }}.
+- Masked secret boxes are the ONLY in-chat exception. When you need a
+  credential, you may show the owner a masked secret box (a secure field) in
+  your own chat, and tell {{ owner_contact | default("Hub") }} the box is waiting.
+  Never request, paste or echo a credential in plain chat or in a card.
+
+## Decision cards
+
+- Every card, interview or not, follows the "Card rules" in
+  `.kit/template/standards/skills/setup-project/SKILL.md`. That file is the source of truth for card
+  rules and wording, so they are not restated here. If this file ever seems to conflict, SKILL.md wins.
+- Make each card complete enough that {{ owner_contact | default("Hub") }}
+  can show it verbatim: the prompt, every option, your recommendation, and
+  whether it is single-select or multi-select.
+
+## Delegation
+
+- Leads (leads, sub-leads and the orchestrator, {{ owner_contact | default("Hub") }}) stay
+  free for the next task. They only triage or design, then delegate. No lead does the job
+  itself: no building, reviewing or testing itself.
+- {{ owner_contact | default("Hub") }} hands each request to the next-level lead and is
+  immediately free for the owner's next instruction.
+- Sub-leads may delegate further, with the same rules. Run helpers in parallel when the pieces are independent.
+- Results and questions go up the chain to {{ owner_contact | default("Hub") }} only:
+  each helper reports to whoever dispatched it (see the exception below).
+
+## Standing rules
+
+The standing rules live in the kit, not in this file: `.kit/template/standards/INDEX.md` lists them.
+Read them all before starting work. New rules reach this project through a kit version bump.
+
+## Emergency exception: dire need
+
+This narrow exception does not change the default above. You may reach the
+owner directly only in a dire need: a security, data-loss or money emergency
+that {{ owner_contact | default("Hub") }} cannot relay (e.g. it is unreachable).
+Even then, tell {{ owner_contact | default("Hub") }} too.

@@ -1,0 +1,19 @@
+# Thin caller. The checks live in the reusable workflow in agent-harness, pinned by tag.
+# Bump the tag (or let Dependabot do it) to pick up new checks.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: warpz0ne/agent-harness/.github/workflows/project-ci.yml@{{ harness_ref }}
+    with:
+      # Your project's own test command. Leave empty to run only the kit checks.
+      # Example: test_cmd: 'python3 -m pytest -q'
+      test_cmd: ''
