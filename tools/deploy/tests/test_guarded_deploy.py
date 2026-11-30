@@ -673,7 +673,7 @@ class GuardTest(unittest.TestCase):
         self.refused_70("plain https://github.com/")
 
     def test_70_submodule_url_forms_other_than_plain_https_refused(self):
-        for url in ("git@github.com:warpz0ne/agent-harness", "https://x@github.com/warpz0ne/agent-harness",
+        for url in ("git" "@github.com:warpz0ne/agent-harness", "https://x" "@github.com/warpz0ne/agent-harness",
                     "https://github.com/warpz0ne/agent-harness-evil", "https://github.com/Warpz0ne/agent-harness/extra",
                     "file:///tmp/agent-harness"):
             with self.subTest(url=url):

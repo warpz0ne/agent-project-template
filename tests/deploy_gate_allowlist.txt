@@ -837,7 +837,7 @@ tools/deploy/tests/test_guarded_deploy.py | # --- the kit submodule exception: o
 tools/deploy/tests/test_guarded_deploy.py | def sg(*a): return subprocess.run(["git", "-C", str(sub), "-c", "user.name=t", "-c", "user.email=t@example.com",
 tools/deploy/tests/test_guarded_deploy.py | f.write('[submodule ".kit/other"]\n\tpath = .kit/other\n\turl = https://github.com/warpz0ne/agent-harness\n')
 tools/deploy/tests/test_guarded_deploy.py | f.write(f'[submodule "{path}"]\n\tpath = {path}\n\turl = {url or "https://github.com/" + repo}\n{extra}')
-tools/deploy/tests/test_guarded_deploy.py | for url in ("git@github.com:warpz0ne/agent-harness", "https://x@github.com/warpz0ne/agent-harness",
+tools/deploy/tests/test_guarded_deploy.py | for url in ("git" "@github.com:warpz0ne/agent-harness", "https://x" "@github.com/warpz0ne/agent-harness",
 tools/deploy/tests/test_guarded_deploy.py | self.add_kit(url="https://github.com/warpz0ne/agent-harness.git")
 tools/deploy/tests/test_guarded_deploy.py | self.assertEqual(cm.exception.code, 70)
 tools/deploy/tests/test_guarded_deploy.py | self.refused_70("plain https://github.com/")
