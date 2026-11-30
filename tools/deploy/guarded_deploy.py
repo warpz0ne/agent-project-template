@@ -68,6 +68,67 @@ def check_git_version():
     if r.returncode or not m or (int(m[1]), int(m[2])) < GIT_MIN:
         raise Refuse(96, f"git {GIT_MIN[0]}.{GIT_MIN[1]} or newer is needed (older git reads the user's git config); "
                          f"found: {r.stdout.strip()[:60] or 'no version'}")
+# The one exception to "no submodules": the kit's own pinned submodules, only at .kit/<name>, only from these three repos
+# (plain https URL in .gitmodules and as the submodule's origin), and only checked out at exactly the commit the repo pins.
+KIT_REPOS = ("warpz0ne/agent-harness", "warpz0ne/personal-memory-kit", "warpz0ne/agent-project-template")
+KIT_URL = re.compile(r"https://github\.com/(" + "|".join(map(re.escape, KIT_REPOS)) + r")(?:\.git)?")
+KIT_PATH = re.compile(r"\.kit/[A-Za-z0-9][A-Za-z0-9._-]*")  # one folder under .kit/, no ../, no nesting
+def kit_links(top):  # {path: pinned sha} for every gitlink (mode 160000) in the index; None if git cannot list it
+    stage = git(top, "ls-files", "-s")
+    if stage is None: return None
+    links = {}
+    for line in stage.splitlines():
+        meta, _, path = line.partition("\t")
+        mode, sha, st = (meta.split() + ["", "", ""])[:3]
+        if mode == "160000": links[path] = sha if st == "0" and re.fullmatch(r"[0-9a-f]{40}", sha) else ""
+    return links
+def kit_gitmodules(top):  # {path: repo} from .gitmodules; path and url, plus exactly branch = stable (what `git submodule add -b stable` writes); no update=, no includes
+    gm = os.path.join(top, ".gitmodules")
+    if os.path.islink(gm) or not os.path.isfile(gm): raise Refuse(70, "submodules are only allowed with a plain .gitmodules file")
+    r = git_run(top, "config", "--file", ".gitmodules", "--no-includes", "--null", "--list")
+    if r.returncode: raise Refuse(70, ".gitmodules cannot be read as plain git config")
+    subs = {}
+    for entry in filter(None, r.stdout.split(chr(0))):
+        key, _, value = entry.partition("\n")
+        head, _, var = key.rpartition(".")
+        if not head.startswith("submodule.") or var not in ("path", "url", "branch") or var in subs.setdefault(head, {}):
+            raise Refuse(70, ".gitmodules: only one path and one url (and optionally branch = stable) per submodule are allowed")
+        if var == "branch" and value != "stable": raise Refuse(70, ".gitmodules: branch may only be 'stable'")
+        subs[head][var] = value
+    out = {}
+    for name, v in subs.items():
+        m = KIT_URL.fullmatch(v.get("url", ""))
+        if "path" not in v or not m or v["path"] in out:
+            raise Refuse(70, f"submodule {name[10:][:60]!r}: url must be plain https://github.com/<repo> for one of {', '.join(KIT_REPOS)}")
+        out[v["path"]] = m[1]
+    return out
+def check_kits(top, present):  # present: also check each kit is checked out at exactly its pin (the workdir); False: the shape only
+    links = kit_links(top)
+    if links is None: raise Refuse(70, "cannot list the repo's files")
+    if not links and not os.path.lexists(os.path.join(top, ".gitmodules")): return
+    bad = [p for p in links if not KIT_PATH.fullmatch(p)]
+    if bad: raise Refuse(70, f"repos with submodules are refused, except the kit's under .kit/ (one folder each); refused: {bad[0][:60]!r}")
+    repos = kit_gitmodules(top)
+    if set(repos) != set(links) or not all(links.values()):
+        raise Refuse(70, "every submodule under .kit/ needs exactly one .gitmodules entry (and the other way round), at a pinned commit")
+    if not present: return
+    real = os.path.realpath(top)
+    for path, pin in links.items():
+        sub, why = os.path.join(top, path), None
+        if os.path.realpath(sub) != os.path.join(real, path): why = "is a link or not a plain folder"
+        elif git(sub, "rev-parse", "--show-toplevel") != os.path.realpath(sub): why = "is not checked out (run git submodule update --init)"
+        elif git(sub, "rev-parse", "HEAD") != pin: why = "is not at the commit the repo pins"
+        elif (keys := git(sub, "config", "--list", "--name-only")) is None or any(k.lower().startswith("filter.") for k in keys.splitlines()):
+            why = "defines a filter driver (filter.*)"
+        elif (inner := kit_links(sub)) is None or inner or os.path.lexists(os.path.join(sub, ".gitmodules")): why = "has submodules of its own"
+        elif git(sub, "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none") != "" \
+                or any(t[:2] != "H " for t in (git(sub, "ls-files", "-v") or "x").splitlines()):
+            why = "is not clean (modified, staged, untracked, or hidden files)"
+        else:
+            urls = [git(sub, "remote", "get-url", *q, "--all", "origin") for q in ((), ("--push",))]
+            if not all(urls) or any((m := KIT_URL.fullmatch(u)) is None or m[1].lower() != repos[path].lower() for u in "\n".join(urls).split("\n")):
+                why = "origin (fetch and push) is not the plain github.com URL named in .gitmodules"
+        if why: raise Refuse(70, f"kit submodule {path} {why}")
 def check_workdir(o):  # check 1, on every file of the whole checkout. origin's fetch and push URLs are compared, never printed
     check_git_version()
     first = git_run(o.wd, "rev-parse", "HEAD")
@@ -79,9 +140,7 @@ def check_workdir(o):  # check 1, on every file of the whole checkout. origin's 
     keys = git(top, "config", "--list", "--name-only")  # as git status sees it (includes followed); runs nothing; only key names are read
     if keys is None or any(k.lower().startswith("filter.") for k in keys.splitlines()):
         raise Refuse(70, "the workdir's git config defines a filter driver (filter.*), which git status could run; remove it")
-    stage = git(top, "ls-files", "-s")  # mode 160000 = a submodule entry; submodule contents are not checked, so refuse (by design)
-    if stage is None or any(s.split()[:1] == ["160000"] for s in stage.splitlines()) or os.path.exists(os.path.join(top, ".gitmodules")):
-        raise Refuse(70, "repos with submodules are refused")
+    check_kits(top, present=True)  # submodules: refused, except the kit's own pinned ones under .kit/
     tags = git(top, "ls-files", "-v")  # from the top, so files outside a workdir subfolder count too; only each line's first 2 characters matter
     if git(o.wd, "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none") != "" or tags is None or any(t[:2] != "H " for t in tags.splitlines()):
         raise Refuse(70, "workdir is not clean (modified, staged, untracked, or files marked to be hidden from git status)")  # ls-files tag other than H
@@ -295,6 +354,7 @@ def fresh_checkout(o, sha, run, src):  # check 4: never the workdir's own files,
             or git(src, "checkout", "--quiet", "--detach", sha) is None or git(src, "rev-parse", "HEAD") != sha \
             or git(src, "status", "--porcelain", "--untracked-files=all") != "":
         raise Refuse(78, f"cannot make a fresh, clean checkout of {sha[:12]}", sha, run)
+    check_kits(src, present=False)  # the commit being built may differ from the workdir's HEAD (--sha): same shape rule; kits are never built
 def install(src, sha, run, runner, tools):  # check 5: the locked, integrity-checked packages, no install script
     if runner(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], src, build_env(), BUILD_TIMEOUT) \
             or not all(os.path.isfile(os.path.join(src, "node_modules", ".bin", t)) for t in tools):
