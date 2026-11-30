@@ -20,11 +20,11 @@ Rule: `.kit/template/standards/rules/delivery.md` ("Production deploys go throug
    files, no filter driver (`filter.*`) in its git config, and `origin` (fetch and push) the plain
    `github.com/<owner>/<repo>` URL.
    The one exception: the kit's own submodules. Each must sit at `.kit/<name>` (one folder, no nesting),
-   be listed in `.gitmodules` with only `path` and a plain `https://github.com/<repo>` `url` (no `update`,
-   `branch` or includes) for `warpz0ne/agent-harness`, `warpz0ne/personal-memory-kit` or
+   be listed in `.gitmodules` with `path`, a plain `https://github.com/<repo>` `url`, and optionally `branch = stable`
+   (no `update`, no other `branch` value, no includes) for `warpz0ne/agent-harness`, `warpz0ne/personal-memory-kit` or
    `warpz0ne/agent-project-template`, and be checked out at exactly the commit the repo pins, clean, with
    no filter driver, no submodules of its own, and `origin` (fetch and push) the same URL. Anything
-   else under a submodule rule is refused. `.gitmodules` may carry only `path`, `url` and `branch = stable`. The guard checks declared repository identity and pin consistency, not that the pinned commit exists upstream. The fresh checkout re-checks the shape for the commit built.
+   else under a submodule rule is refused. The guard checks declared repository identity and pin consistency, not that the pinned commit exists upstream. The fresh checkout re-checks the shape for the commit built.
 2. **Commit** (71): HEAD is `main`'s tip, or the `--sha` you gave and that commit is part of `main`.
 3. **CI** (72-74): the latest `ci-ok` run from GitHub Actions at that commit concluded `success`.
 4. **Fresh checkout** (78): the commit is cloned from the workdir's object store into a new
