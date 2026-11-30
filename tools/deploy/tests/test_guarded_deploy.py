@@ -625,6 +625,126 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.run_guard(tools), 70)
         self.assertEqual(tools.calls, [])
 
+    # --- the kit submodule exception: only .kit/<name>, only the three kit repos, only at exactly the pin ---
+
+    def add_kit(self, path=".kit/harness", repo="warpz0ne/agent-harness", url=None, extra="", commit=True):
+        sub = self.wd / path
+        sub.mkdir(parents=True)
+        env = {k: v for k, v in os.environ.items() if k != "GIT_DIR"}
+        def sg(*a): return subprocess.run(["git", "-C", str(sub), "-c", "user.name=t", "-c", "user.email=t@example.com",
+                                           "-c", "commit.gpgsign=false", *a], check=True, capture_output=True, text=True, env=env).stdout.strip()
+        sg("init", "-q", "-b", "main")
+        (sub / "AGENTS.base.md").write_text("rules\n")
+        sg("add", "-A")
+        sg("commit", "-q", "-m", "kit")
+        sg("remote", "add", "origin", url or f"https://github.com/{repo}")
+        with open(self.wd / ".gitmodules", "a") as f:
+            f.write(f'[submodule "{path}"]\n\tpath = {path}\n\turl = {url or "https://github.com/" + repo}\n{extra}')
+        self.git("update-index", "--add", "--cacheinfo", f"160000,{sg('rev-parse', 'HEAD')},{path}")
+        if commit: self.commit()
+        return sub, sg
+
+    def refused_70(self, text):
+        tools = FakeTools()
+        self.assertEqual(self.run_guard(tools), 70)
+        self.assertEqual((tools.calls, self.tokens), ([], 0))
+        self.assertIn(text, self.log_lines()[-1][6])
+
+    def test_kit_submodules_at_their_pin_from_the_three_repos_pass(self):
+        for path, repo in ((".kit/harness", "warpz0ne/agent-harness"), (".kit/template", "warpz0ne/agent-project-template"),
+                           (".kit/memory", "warpz0ne/personal-memory-kit")):
+            self.add_kit(path, repo)
+        self.assertEqual(self.run_guard(FakeTools()), 0)
+
+    def test_kit_submodule_with_dot_git_url_passes(self):
+        self.add_kit(url="https://github.com/warpz0ne/agent-harness.git")
+        self.assertEqual(self.run_guard(FakeTools()), 0)
+
+    def test_70_submodule_outside_kit_refused(self):
+        self.add_kit("vendor/harness")
+        self.refused_70("under .kit/")
+
+    def test_70_submodule_nested_below_kit_refused(self):
+        self.add_kit(".kit/a/b")
+        self.refused_70("under .kit/")
+
+    def test_70_submodule_from_another_repo_refused(self):
+        self.add_kit(repo="warpz0ne/hummingbay")
+        self.refused_70("plain https://github.com/")
+
+    def test_70_submodule_url_forms_other_than_plain_https_refused(self):
+        for url in ("git@github.com:warpz0ne/agent-harness", "https://x@github.com/warpz0ne/agent-harness",
+                    "https://github.com/warpz0ne/agent-harness-evil", "https://github.com/Warpz0ne/agent-harness/extra",
+                    "file:///tmp/agent-harness"):
+            with self.subTest(url=url):
+                (self.wd / ".kit").exists() and shutil.rmtree(self.wd / ".kit")
+                (self.wd / ".gitmodules").unlink(missing_ok=True)
+                self.git("rm", "-q", "--cached", "-r", "--ignore-unmatch", ".kit")
+                self.add_kit(url=url)
+                self.refused_70("plain https://github.com/")
+
+    def test_70_submodule_with_an_update_command_refused(self):
+        self.add_kit(extra="\tupdate = !touch /tmp/x\n")
+        self.refused_70("only one path and one url")
+
+    def test_70_gitmodules_entry_without_a_gitlink_refused(self):
+        self.add_kit()
+        with open(self.wd / ".gitmodules", "a") as f:
+            f.write('[submodule ".kit/other"]\n\tpath = .kit/other\n\turl = https://github.com/warpz0ne/agent-harness\n')
+        self.commit()
+        self.refused_70("exactly one .gitmodules entry")
+
+    def test_70_kit_not_at_its_pin_refused(self):
+        sub, sg = self.add_kit()
+        (sub / "x").write_text("x\n")
+        sg("add", "-A")
+        sg("commit", "-q", "-m", "moved")
+        self.refused_70("not at the commit the repo pins")
+
+    def test_70_kit_with_local_changes_or_untracked_files_refused(self):
+        sub, sg = self.add_kit()
+        (sub / "AGENTS.base.md").write_text("edited\n")
+        self.refused_70("not clean")
+        sg("checkout", "--", "AGENTS.base.md")
+        (sub / "new.txt").write_text("n\n")
+        self.refused_70("not clean")
+
+    def test_70_kit_not_checked_out_refused(self):
+        sub, _ = self.add_kit()
+        shutil.rmtree(sub)
+        sub.mkdir()
+        self.refused_70("not checked out")
+
+    def test_70_kit_origin_other_than_the_one_in_gitmodules_refused(self):
+        sub, sg = self.add_kit()
+        sg("remote", "set-url", "origin", "https://github.com/warpz0ne/personal-memory-kit")
+        self.refused_70("origin")
+        sg("remote", "set-url", "origin", "https://github.com/warpz0ne/agent-harness")
+        sg("remote", "set-url", "--push", "origin", "https://github.com/evil/repo")
+        self.refused_70("origin")
+
+    def test_70_kit_with_a_filter_driver_or_its_own_submodule_refused(self):
+        sub, sg = self.add_kit()
+        sg("config", "filter.x.clean", "true")
+        self.refused_70("filter driver")
+        sg("config", "--unset", "filter.x.clean")
+        inner = sub / "inner"
+        inner.mkdir()
+        subprocess.run(["git", "-C", str(inner), "init", "-q"], check=True, capture_output=True)
+        sg("update-index", "--add", "--cacheinfo", f"160000,{sg('rev-parse', 'HEAD')},inner")
+        self.refused_70("submodules of its own")
+
+    def test_shape_only_check_for_the_fresh_checkout_refuses_a_submodule_outside_kit(self):
+        self.add_kit("vendor/harness")
+        with self.assertRaises(gd.Refuse) as cm:
+            gd.check_kits(str(self.wd), present=False)
+        self.assertEqual(cm.exception.code, 70)
+
+    def test_shape_only_check_passes_a_kit_submodule_that_is_not_checked_out(self):
+        sub, _ = self.add_kit()
+        shutil.rmtree(sub)
+        gd.check_kits(str(self.wd), present=False)
+
     def test_72_failed_ci_still_refused_before_any_build(self):
         self.conclusion = "failure"
         tools = FakeTools()

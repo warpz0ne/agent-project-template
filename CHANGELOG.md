@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.1
+
+- `tools/deploy`: the guard accepts the kit's own submodules (only `.kit/<name>`, only from agent-harness,
+  personal-memory-kit and agent-project-template, only at exactly the pinned commit); every other submodule
+  is still refused.
+
 ## v1.1.0
 
 - Three optional choices in `copier.yml`: `use_our_harness` (default yes), `use_our_memory_kit`

@@ -16,9 +16,15 @@ Rule: `.kit/template/standards/rules/delivery.md` ("Production deploys go throug
 
 ## Checks, in order
 
-1. **Workdir** (70): a git checkout with no submodules, no modified, staged, untracked or hidden
+1. **Workdir** (70): a git checkout with no submodules (one exception, below), no modified, staged, untracked or hidden
    files, no filter driver (`filter.*`) in its git config, and `origin` (fetch and push) the plain
    `github.com/<owner>/<repo>` URL.
+   The one exception: the kit's own submodules. Each must sit at `.kit/<name>` (one folder, no nesting),
+   be listed in `.gitmodules` with only `path` and a plain `https://github.com/<repo>` `url` (no `update`,
+   `branch` or includes) for `warpz0ne/agent-harness`, `warpz0ne/personal-memory-kit` or
+   `warpz0ne/agent-project-template`, and be checked out at exactly the commit the repo pins, clean, with
+   no filter driver, no submodules of its own, and `origin` (fetch and push) the same URL. Anything
+   else under a submodule rule is refused. The fresh checkout re-checks the shape for the commit built.
 2. **Commit** (71): HEAD is `main`'s tip, or the `--sha` you gave and that commit is part of `main`.
 3. **CI** (72-74): the latest `ci-ok` run from GitHub Actions at that commit concluded `success`.
 4. **Fresh checkout** (78): the commit is cloned from the workdir's object store into a new
@@ -147,7 +153,7 @@ Workers built by wrangler; other tools need the guard extended first.
 |---|---|---|
 | 0 | deploy: new version at 100%, triggers applied; uploaded bundle = scanned bundle. Migration: `wrangler d1 migrations apply` exited 0 | deploy: yes; migration: no (schema may have changed) |
 | 64 | usage error | no |
-| 70 | workdir not clean, not a checkout, owned by another user (git's "dubious ownership": run the guard as the owner), has submodules, its git config defines a filter driver, or `origin` is not the plain GitHub URL | no |
+| 70 | workdir not clean, not a checkout, owned by another user (git's "dubious ownership": run the guard as the owner), has a submodule other than the kit's exact pinned ones under `.kit/`, its git config defines a filter driver, or `origin` is not the plain GitHub URL | no |
 | 71 | HEAD is not `main`'s tip / the `--sha`, `--sha` not on `main`, or HEAD moved during the checks | no |
 | 72 | the latest `ci-ok` is not `success` | no |
 | 73 | `ci-ok` queued or running (`--wait` retries) | no |
