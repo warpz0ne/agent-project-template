@@ -650,6 +650,13 @@ class GuardTest(unittest.TestCase):
         self.assertEqual((tools.calls, self.tokens), ([], 0))
         self.assertIn(text, self.log_lines()[-1][6])
 
+    def test_kit_submodule_with_copier_branch_stable_passes_other_branch_refused(self):
+        self.add_kit(extra="\tbranch = stable\n")
+        self.assertEqual(self.run_guard(FakeTools()), 0)
+        (self.wd / ".gitmodules").write_text((self.wd / ".gitmodules").read_text().replace("= stable", "= evil"))
+        self.commit("other branch")
+        self.refused_70("branch may only be 'stable'")
+
     def test_kit_submodules_at_their_pin_from_the_three_repos_pass(self):
         for path, repo in ((".kit/harness", "warpz0ne/agent-harness"), (".kit/template", "warpz0ne/agent-project-template"),
                            (".kit/memory", "warpz0ne/personal-memory-kit")):

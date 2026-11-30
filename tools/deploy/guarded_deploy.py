@@ -82,7 +82,7 @@ def kit_links(top):  # {path: pinned sha} for every gitlink (mode 160000) in the
         mode, sha, st = (meta.split() + ["", "", ""])[:3]
         if mode == "160000": links[path] = sha if st == "0" and re.fullmatch(r"[0-9a-f]{40}", sha) else ""
     return links
-def kit_gitmodules(top):  # {path: repo} from .gitmodules; only path and url are allowed (no update=, no branch=, no includes)
+def kit_gitmodules(top):  # {path: repo} from .gitmodules; path and url, plus exactly branch = stable (what `git submodule add -b stable` writes); no update=, no includes
     gm = os.path.join(top, ".gitmodules")
     if os.path.islink(gm) or not os.path.isfile(gm): raise Refuse(70, "submodules are only allowed with a plain .gitmodules file")
     r = git_run(top, "config", "--file", ".gitmodules", "--no-includes", "--null", "--list")
@@ -91,8 +91,9 @@ def kit_gitmodules(top):  # {path: repo} from .gitmodules; only path and url are
     for entry in filter(None, r.stdout.split(chr(0))):
         key, _, value = entry.partition("\n")
         head, _, var = key.rpartition(".")
-        if not head.startswith("submodule.") or var not in ("path", "url") or var in subs.setdefault(head, {}):
-            raise Refuse(70, ".gitmodules: only one path and one url per submodule are allowed")
+        if not head.startswith("submodule.") or var not in ("path", "url", "branch") or var in subs.setdefault(head, {}):
+            raise Refuse(70, ".gitmodules: only one path and one url (and optionally branch = stable) per submodule are allowed")
+        if var == "branch" and value != "stable": raise Refuse(70, ".gitmodules: branch may only be 'stable'")
         subs[head][var] = value
     out = {}
     for name, v in subs.items():
