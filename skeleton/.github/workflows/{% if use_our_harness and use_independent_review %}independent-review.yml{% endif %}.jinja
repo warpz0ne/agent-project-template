@@ -49,7 +49,9 @@ jobs:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           set -euo pipefail
-          labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name' | grep -E '^builder:(anthropic|openai|xai|gemini|google)$' | sed 's/^builder://' | sed 's/^gemini$/google/' | sort -u || true)
+          # An API failure fails the check (set -e); only a successful, complete (paginated) answer may have no builder label.
+          all=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/labels?per_page=100" --jq '.[].name')
+          labels=$(printf '%s\n' "$all" | { grep -E '^builder:(anthropic|openai|xai|gemini|google)$' || true; } | sed 's/^builder://; s/^gemini$/google/' | sort -u)
           n=$(printf '%s' "$labels" | grep -c . || true)
           if [ "$n" -gt 1 ]; then echo "::error::conflicting builder labels: $(printf '%s' "$labels" | tr '\n' ' ')"; exit 1; fi
           vendor="$labels"
