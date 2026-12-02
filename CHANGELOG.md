@@ -2,9 +2,14 @@
 
 ## Unreleased
 
+- Default `review_action_ref` (the independent-review action pin) moves from agent-harness v0.5.0
+  (`735663805325022bfcc6e21e5edf2a67b86adc74`) to `dc0b78a98920ee2162583be40cfe4ef263be3ab2` (main, 2026-12-02, agent-harness #14):
+  `review-override` works on bot-opened PRs from a trusted person's unedited comment, and default
+  review models are `gpt-6.2-sol` / `gemini-4-carbon`. `harness_ref` stays at v0.5.0.
+
 - New choice `use_independent_review` (default follows `use_our_harness`): a new project starts with the
   harness cross-vendor review (`.github/workflows/independent-review.yml`, OpenAI reviewer and Gemini tester on
-  `pull_request_target`, fail closed, pinned to the full commit sha asked as `review_action_ref`, default v0.5.0's; the builder's company must be known, from one `builder:<vendor>` label or a known branch prefix, and is refused for either role) and a daily `ci-review-credential-check.yml` that
+  `pull_request_target`, fail closed, pinned to the full commit sha asked as `review_action_ref`, default now `dc0b78a` (agent-harness #14); the builder's company must be known, from one `builder:<vendor>` label or a known branch prefix, and is refused for either role) and a daily `ci-review-credential-check.yml` that
   confirms the review credential can read both keys without printing them, warns 14 days before the date in the
   repository variable `CI_REVIEW_TOKEN_EXPIRES` (unset or `never` means a token that does not expire, a clean pass), and opens or updates one issue on failure. Both read the secret
   `OP_PREVIEW_SERVICE_ACCOUNT_TOKEN` (set it as an Actions and a Dependabot secret) and the 1Password references
