@@ -169,6 +169,8 @@ def test_copier_render_with_tasks_skipped(tmp_path):
     for f in out.rglob("*"):
         if f.is_file() and ".git" not in f.parts:
             t = f.read_text(encoding="utf-8")
+            if ".github" in f.parts:  # GitHub Actions expressions (${{ ... }}) belong in workflow files
+                t = re.sub(r"\$\{\{.*?\}\}", "", t)
             assert "{{" not in t and "{%" not in t, f
     answers = (out / ".copier-answers.yml").read_text(encoding="utf-8")
     assert "harness_ref: v0.5.0" in answers and "template_ref: v1.1.0" in answers

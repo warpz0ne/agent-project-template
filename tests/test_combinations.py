@@ -255,10 +255,25 @@ def test_combination_renders_only_what_was_chosen(fixtures, tmp_path, case):
     else:
         assert not (out / ".kit/harness").exists()
 
+    # The cross-vendor review and its daily credential check come with the harness (use_independent_review
+    # defaults to it), pinned to the same ref as .kit/harness, and never run pull-request code.
+    review = out / ".github/workflows/independent-review.yml"
+    check = out / ".github/workflows/ci-review-credential-check.yml"
+    assert review.exists() == harness and check.exists() == harness
+    if harness:
+        text = review.read_text(encoding="utf-8")
+        assert "uses: warpz0ne/agent-harness/.github/actions/independent-review@v0.5.0" in text
+        assert "pull_request_target:" in text and "\n  pull_request:" not in text
+        assert "actions/checkout" not in text and "secrets.OP_PREVIEW_SERVICE_ACCOUNT_TOKEN" in text
+        assert "op://ci-review/openai-review-key/credential" in text
+        assert "op://ci-review/gemini-review-key/credential" in check.read_text(encoding="utf-8")
+
     rendered = tree(out, with_kit=False)
     for name, path in rendered.items():
         text = path.read_text(encoding="utf-8")
-        assert "{{" not in text and "{%" not in text, name
+        # GitHub Actions expressions (${{ ... }}) are meant to survive into workflow files; nothing else may.
+        bare = re.sub(r"\$\{\{.*?\}\}", "", text) if name.startswith(".github/workflows/") else text
+        assert "{{" not in bare and "{%" not in bare, name
         assert "REPLACE_" not in text, name + " still has a REPLACE_ placeholder"
         if not harness and name != "agents.yml":  # agents.yml names the choice itself: `harness: use_ours: false`
             assert "harness" not in text.lower(), name + " names the harness although it is off"
