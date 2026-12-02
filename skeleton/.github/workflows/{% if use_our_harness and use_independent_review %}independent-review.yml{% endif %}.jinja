@@ -37,17 +37,36 @@ jobs:
             echo "::error::OP_PREVIEW_SERVICE_ACCOUNT_TOKEN is not set (a Dependabot PR needs the Dependabot copy); no review ran"
             exit 1
           fi
-      # Pinned to the same agent-harness ref as .kit/harness (prefer a full commit sha). The action runs the review
-      # script from that ref, never from the PR. Exit codes: 0 PASS, 1 FAIL, 3 BLOCKED (a vendor key is missing or a
-      # vendor hit a limit; nothing switches to another vendor). builder-vendor stays at the action's default
-      # (anthropic); neither role is ever the builder's company, and a PR built by an OpenAI or Google lane must not
-      # rely on this check.
-      - uses: warpz0ne/agent-harness/.github/actions/independent-review@{% endraw %}{{ harness_ref }}{% raw %}
+      # The builder's company is never the reviewer's or the tester's: the action blocks the run (exit 3) when it is. It
+      # comes from a builder:<vendor> label set before the PR is marked ready, else from the branch prefix, else anthropic.
+      # Values reach the shell only through env, never through ${{ }} in the script.
+      - name: Work out the builder's company
+        id: builder
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: |
+          vendor=anthropic
+          case "$HEAD_REF" in
+            grok/*|xai/*) vendor=xai ;;
+            codex/*|openai/*) vendor=openai ;;
+            gemini/*|jules/*) vendor=google ;;
+          esac
+          for l in $LABELS; do
+            case "$l" in builder:anthropic|builder:openai|builder:xai|builder:gemini|builder:google) vendor="${l#builder:}" ;; esac
+          done
+          echo "builder=$vendor"
+          echo "vendor=$vendor" >> "$GITHUB_OUTPUT"
+      # Pinned to a full agent-harness commit sha (review_action_ref), never a movable tag. The action runs the review
+      # script from that commit, never from the PR. Exit codes: 0 PASS, 1 FAIL, 3 BLOCKED (a vendor key is missing or a
+      # vendor hit a limit; nothing switches to another vendor).
+      - uses: warpz0ne/agent-harness/.github/actions/independent-review@{% endraw %}{{ review_action_ref }}{% raw %}
         with:
           op-service-account-token: ${{ secrets.OP_PREVIEW_SERVICE_ACCOUNT_TOKEN }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           # Also post the Reviewed-by-agent / Tested-by-agent sign-off comments naming the full head sha.
           gov06-signoff: "1"
+          builder-vendor: ${{ steps.builder.outputs.vendor }}
           # Prefer item ids (op://<vault-id>/<item-id>/credential): a renamed item then never breaks a review.
           op-openai-ref: {% endraw %}{{ review_op_openai_ref }}{% raw %}
           op-gemini-ref: {% endraw %}{{ review_op_gemini_ref }}{% raw %}

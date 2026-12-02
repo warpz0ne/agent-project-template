@@ -37,6 +37,16 @@ use_independent_review:
   default: "{{ use_our_harness }}"
   when: "{{ use_our_harness }}"
 
+review_action_ref:
+  type: str
+  help: Full agent-harness commit sha the review action is pinned to (a tag can move; this job holds a secret)
+  default: 735663805325022bfcc6e21e5edf2a67b86adc74
+  when: "{{ use_our_harness and use_independent_review }}"
+  validator: >-
+    {% if not (review_action_ref | regex_search('^[0-9a-f]{40}$')) %}
+    Use a 40-character lowercase commit sha of agent-harness (v0.5.0 is 735663805325022bfcc6e21e5edf2a67b86adc74).
+    {% endif %}
+
 review_op_openai_ref:
   type: str
   help: 1Password secret reference of the OpenAI review key (op://<vault>/<item>/<field>; item ids survive renames)

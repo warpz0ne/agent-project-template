@@ -256,13 +256,13 @@ def test_combination_renders_only_what_was_chosen(fixtures, tmp_path, case):
         assert not (out / ".kit/harness").exists()
 
     # The cross-vendor review and its daily credential check come with the harness (use_independent_review
-    # defaults to it), pinned to the same ref as .kit/harness, and never run pull-request code.
+    # defaults to it), pinned to a full agent-harness commit sha, and never run pull-request code.
     review = out / ".github/workflows/independent-review.yml"
     check = out / ".github/workflows/ci-review-credential-check.yml"
     assert review.exists() == harness and check.exists() == harness
     if harness:
         text = review.read_text(encoding="utf-8")
-        assert "uses: warpz0ne/agent-harness/.github/actions/independent-review@v0.5.0" in text
+        assert "uses: warpz0ne/agent-harness/.github/actions/independent-review@735663805325022bfcc6e21e5edf2a67b86adc74" in text
         assert "pull_request_target:" in text and "\n  pull_request:" not in text
         assert "actions/checkout" not in text and "secrets.OP_PREVIEW_SERVICE_ACCOUNT_TOKEN" in text
         assert "op://ci-review/openai-review-key/credential" in text
