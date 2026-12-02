@@ -37,24 +37,32 @@ jobs:
             echo "::error::OP_PREVIEW_SERVICE_ACCOUNT_TOKEN is not set (a Dependabot PR needs the Dependabot copy); no review ran"
             exit 1
           fi
-      # The builder's company is never the reviewer's or the tester's: the action blocks the run (exit 3) when it is. It
-      # comes from a builder:<vendor> label set before the PR is marked ready, else from the branch prefix, else anthropic.
-      # Values reach the shell only through env, never through ${{ }} in the script.
+      # The builder's company is never the reviewer's or the tester's: the action blocks the run (exit 3) when it is.
+      # Fail closed: it must be known. One builder:<vendor> label wins (read live, so re-running the job after adding it
+      # works); otherwise a known branch prefix; two different builder labels, or neither a label nor a known prefix,
+      # fail the check. Values reach the shell only through env, never through ${{ }} in the script.
       - name: Work out the builder's company
         id: builder
         env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
         run: |
-          vendor=anthropic
-          case "$HEAD_REF" in
-            grok/*|xai/*) vendor=xai ;;
-            codex/*|openai/*) vendor=openai ;;
-            gemini/*|jules/*) vendor=google ;;
-          esac
-          for l in $LABELS; do
-            case "$l" in builder:anthropic|builder:openai|builder:xai|builder:gemini|builder:google) vendor="${l#builder:}" ;; esac
-          done
+          set -euo pipefail
+          labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name' | grep -E '^builder:(anthropic|openai|xai|gemini|google)$' | sed 's/^builder://' | sed 's/^gemini$/google/' | sort -u || true)
+          n=$(printf '%s' "$labels" | grep -c . || true)
+          if [ "$n" -gt 1 ]; then echo "::error::conflicting builder labels: $(printf '%s' "$labels" | tr '\n' ' ')"; exit 1; fi
+          vendor="$labels"
+          if [ -z "$vendor" ]; then
+            case "$HEAD_REF" in
+              grok/*|xai/*) vendor=xai ;;
+              claude/*|anthropic/*) vendor=anthropic ;;
+              codex/*|openai/*) vendor=openai ;;
+              gemini/*|jules/*) vendor=google ;;
+              dependabot/*) vendor=anthropic ;;  # no AI builder; any company other than OpenAI and Google is correct
+              *) echo "::error::unknown builder for branch $HEAD_REF: add one builder:<anthropic|openai|xai|google> label, then re-run this job"; exit 1 ;;
+            esac
+          fi
           echo "builder=$vendor"
           echo "vendor=$vendor" >> "$GITHUB_OUTPUT"
       # Pinned to a full agent-harness commit sha (review_action_ref), never a movable tag. The action runs the review
