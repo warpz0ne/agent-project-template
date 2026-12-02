@@ -56,6 +56,13 @@ vendor requirement when it is off.
   job is `ci-ok`, and GitHub joins them. When the harness is off, the required status is exactly
   `ci-ok`. A rule written for one form never matches the other. The rendered `ci.yml` states the
   one that applies, in a comment at the top.
+- With independent review on (the default with the harness), a second required status check,
+  exactly `independent-review`, next to the CI gate: `.github/workflows/independent-review.yml` runs the
+  harness review action (OpenAI reviewer, Gemini tester) on `pull_request_target`, pinned to a full
+  agent-harness sha, and `.github/workflows/ci-review-credential-check.yml` checks its credential every
+  day. Set the secret `OP_PREVIEW_SERVICE_ACCOUNT_TOKEN` as both an Actions and a Dependabot secret
+  first, then add `independent-review` to the ruleset. Opted out (`use_independent_review=false`), the
+  CI gate stays the one required check.
 - `.github/dependabot.yml`: weekly, one grouped pull request for submodule and workflow-tag bumps.
 
 ## Stable branch pins

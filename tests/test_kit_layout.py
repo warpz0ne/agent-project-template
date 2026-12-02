@@ -169,9 +169,60 @@ def test_copier_render_with_tasks_skipped(tmp_path):
     for f in out.rglob("*"):
         if f.is_file() and ".git" not in f.parts:
             t = f.read_text(encoding="utf-8")
+            if ".github" in f.parts:  # GitHub Actions expressions (${{ ... }}) belong in workflow files
+                t = re.sub(r"\$\{\{.*?\}\}", "", t)
             assert "{{" not in t and "{%" not in t, f
     answers = (out / ".copier-answers.yml").read_text(encoding="utf-8")
     assert "harness_ref: v0.5.0" in answers and "template_ref: v1.1.0" in answers
     assert "use_our_harness: true" in answers and "use_our_memory_kit: false" in answers
     agents_yml = (out / "agents.yml").read_text(encoding="utf-8")
     assert "use_ours: true" in agents_yml and "use_our_kit: false" in agents_yml
+
+
+def _render_review(tmp_path, *data):
+    if shutil.which("copier") is None:
+        pytest.skip("copier is not installed locally; CI installs it")
+    src = tmp_path / "tpl"
+    src.mkdir()
+    shutil.copy(ROOT / "copier.yml", src / "copier.yml")
+    shutil.copytree(SKELETON, src / "skeleton")
+    out = tmp_path / "proj"
+    args = ["copier", "copy", "--defaults", "--skip-tasks", "--data", "project_name=Demo"]
+    for d in data:
+        args += ["--data", d]
+    r = subprocess.run([*args, str(src), str(out)], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    return out / ".github" / "workflows"
+
+
+def test_review_opt_out_with_the_harness_renders_no_review_files(tmp_path):
+    wf = _render_review(tmp_path, "use_independent_review=false")
+    assert (wf / "ci.yml").is_file()
+    assert not (wf / "independent-review.yml").exists()
+    assert not (wf / "ci-review-credential-check.yml").exists()
+
+
+def test_review_custom_pin_and_references_reach_both_files(tmp_path):
+    sha = "0123456789abcdef0123456789abcdef01234567"
+    wf = _render_review(tmp_path, f"review_action_ref={sha}", "review_op_openai_ref=op://v1/oa/credential",
+                        "review_op_gemini_ref=op://v1/ge/credential")
+    review = (wf / "independent-review.yml").read_text(encoding="utf-8")
+    check = (wf / "ci-review-credential-check.yml").read_text(encoding="utf-8")
+    assert f"independent-review@{sha}" in review
+    for text in (review, check):
+        assert "op://v1/oa/credential" in text and "op://v1/ge/credential" in text
+    assert "builder-vendor: ${{ steps.builder.outputs.vendor }}" in review
+    assert "unknown builder for branch" in review  # attribution fails closed
+
+
+def test_review_pin_must_be_a_full_sha(tmp_path):
+    if shutil.which("copier") is None:
+        pytest.skip("copier is not installed locally; CI installs it")
+    src = tmp_path / "tpl"
+    src.mkdir()
+    shutil.copy(ROOT / "copier.yml", src / "copier.yml")
+    shutil.copytree(SKELETON, src / "skeleton")
+    r = subprocess.run(["copier", "copy", "--defaults", "--skip-tasks", "--data", "project_name=Demo",
+                        "--data", "review_action_ref=v0.5.0", str(src), str(tmp_path / "proj")],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode != 0

@@ -29,6 +29,44 @@ harness_ref:
     Use a release tag such as v0.5.0 (v<major>.<minor>.<patch>) or a 40-character lowercase commit sha.
     {% endif %}
 
+use_independent_review:
+  type: bool
+  help: >-
+    Run the harness cross-vendor review on every pull request (OpenAI reviewer, Gemini tester, in
+    GitHub Actions) and check its credential daily? Needs the secret OP_PREVIEW_SERVICE_ACCOUNT_TOKEN.
+  default: "{{ use_our_harness }}"
+  when: "{{ use_our_harness }}"
+
+review_action_ref:
+  type: str
+  help: Full agent-harness commit sha the review action is pinned to (a tag can move; this job holds a secret)
+  default: 735663805325022bfcc6e21e5edf2a67b86adc74
+  when: "{{ use_our_harness and use_independent_review }}"
+  validator: >-
+    {% if not (review_action_ref | regex_search('^[0-9a-f]{40}$')) %}
+    Use a 40-character lowercase commit sha of agent-harness (v0.5.0 is 735663805325022bfcc6e21e5edf2a67b86adc74).
+    {% endif %}
+
+review_op_openai_ref:
+  type: str
+  help: 1Password secret reference of the OpenAI review key (op://<vault>/<item>/<field>; item ids survive renames)
+  default: op://ci-review/openai-review-key/credential
+  when: "{{ use_our_harness and use_independent_review }}"
+  validator: >-
+    {% if not (review_op_openai_ref | regex_search('^op://[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$')) %}
+    Use a 1Password secret reference such as op://vault/item/credential (letters, digits, dot, underscore, hyphen).
+    {% endif %}
+
+review_op_gemini_ref:
+  type: str
+  help: 1Password secret reference of the Gemini review key (op://<vault>/<item>/<field>; item ids survive renames)
+  default: op://ci-review/gemini-review-key/credential
+  when: "{{ use_our_harness and use_independent_review }}"
+  validator: >-
+    {% if not (review_op_gemini_ref | regex_search('^op://[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$')) %}
+    Use a 1Password secret reference such as op://vault/item/credential (letters, digits, dot, underscore, hyphen).
+    {% endif %}
+
 use_our_memory_kit:
   type: bool
   help: Use warpz0ne/personal-memory-kit (tools for a memory store)?
