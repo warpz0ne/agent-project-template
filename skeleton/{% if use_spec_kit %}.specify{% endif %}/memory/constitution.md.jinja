@@ -1,0 +1,41 @@
+# {{ project_name }} Constitution
+
+These principles bind every spec, plan and task in this project. The analyze step of Spec Kit checks
+each plan against them, and a plan that breaks one is changed or sent to the owner as a decision
+card; it is never built around the principle. An amendment is a pull request that the owner
+approves, and it states what changed and why.
+
+## I. The owner decides what to build and when it is done
+
+A feature starts from a spec the owner has approved. The owner defines "done" through the eval
+cases written into that spec, so an agent never decides on its own that a feature is finished.
+
+## II. Evals come with the spec
+
+Each spec names the eval cases that decide its success criteria, built from synthetic data. They
+live under `evals/` and run through `evals/run.sh`, which CI calls through `scripts/eval-gate.sh`.
+The graders are proven on canned good and bad outputs before anyone trusts a score, and an AI eval
+scores the code path the product actually ships. The details are in
+`.kit/template/standards/rules/specs-and-evals.md`.
+
+## III. Tests ship with the code
+
+Behavior that must always hold, such as totals adding up, units being applied and statuses being
+set only by code, gets an invariant test early. Reviewers re-check those invariants every round,
+not only in the latest diff.
+
+## IV. Small changes through pull requests
+
+Nobody pushes to main. Each pull request is sized so it can be reviewed and tested, links the
+spec directory it implements, and merges only when the required checks are green.
+
+## V. No secrets and no personal data in the repository
+
+Secrets stay in a secret manager and the repository holds only references to them. Fixtures and
+examples use synthetic values.
+
+## Project principles
+
+Add this project's own principles here, each with the reason it exists, as the owner approves them.
+
+**Version**: 1.0.0

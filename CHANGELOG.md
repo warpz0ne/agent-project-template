@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- New projects start with GitHub Spec Kit and an eval gate. Two new choices in `copier.yml`:
+  `use_spec_kit` (default yes) stamps `.specify/memory/constitution.md` and `specs/README.md`, and
+  `require_evals` (default no) stamps `evals/REQUIRED.txt`. Every project gets `evals/README.md` (the
+  evals contract) and `scripts/eval-gate.sh`, which `ci.yml` runs inside the one required gate: as
+  `test_cmd` for the harness caller, and as an extra step in the local `ci-ok` job. The gate runs
+  `evals/run.sh` when it exists, fails when the suite fails, and fails on a missing suite only when
+  `evals/REQUIRED.txt` exists; otherwise it warns and passes. `agents.yml` is unchanged, because the
+  harness checker rejects unknown keys.
+- New rule `standards/rules/specs-and-evals.md` (listed in `standards/INDEX.md`): features start from an
+  owner-approved spec, the Spec Kit workflow is `specify`, `plan`, `tasks`, `implement`, a spec names the
+  evals that define "done", and the first spec-built feature turns the gate on. `quality-and-review.md`
+  gains rule 10 (evals gate CI). `AGENTS.md` in new projects gets a short "Specs and evals" section.
+- Adoption: only projects stamped from this version onward get this. Existing projects are not
+  retrofitted and nothing changes for them until they choose to run `copier update`.
+- Tests: `tests/test_spec_kit_and_evals.py` runs the real gate script in every state and renders all eight
+  combinations of `use_spec_kit`, `require_evals` and `use_our_harness`. `deploy_gate_allowlist.txt` lists
+  the reviewed sentences of the new text.
+
 - Default `review_action_ref` (the independent-review action pin) moves from agent-harness v0.5.0
   (`735663805325022bfcc6e21e5edf2a67b86adc74`) to `dc0b78a98920ee2162583be40cfe4ef263be3ab2` (main, 2026-12-02, agent-harness #14):
   `review-override` works on bot-opened PRs from a trusted person's unedited comment, and default

@@ -67,6 +67,20 @@ review_op_gemini_ref:
     Use a 1Password secret reference such as op://vault/item/credential (letters, digits, dot, underscore, hyphen).
     {% endif %}
 
+use_spec_kit:
+  type: bool
+  help: >-
+    Scaffold GitHub Spec Kit (a .specify/ constitution and a specs/ folder), so every feature goes
+    specify, plan, tasks, implement?
+  default: true
+
+require_evals:
+  type: bool
+  help: >-
+    Fail CI whenever the project has no evals/run.sh? Leave this off while the project is new, and turn it on
+    in the pull request that ships the first feature built from a spec. CI runs evals/run.sh whenever it exists.
+  default: false
+
 use_our_memory_kit:
   type: bool
   help: Use warpz0ne/personal-memory-kit (tools for a memory store)?

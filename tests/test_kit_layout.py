@@ -95,7 +95,7 @@ def test_ci_stub_is_a_thin_caller():
     text = (SKELETON / ".github" / "workflows" / "ci.yml.jinja").read_text(encoding="utf-8")
     caller, local = text.split("{%- else -%}")
     assert "uses: warpz0ne/agent-harness/.github/workflows/project-ci.yml@{{ harness_ref }}" in caller
-    assert "test_cmd:" in caller
+    assert "test_cmd: 'bash scripts/eval-gate.sh'" in caller  # the eval gate rides in the harness's test slot
     assert "run:" not in caller and "steps:" not in caller
     # without the harness there is still one required gate, with pinned actions and gitleaks
     assert "ci-ok:" in local and "TEST_CMD" in local and "GITLEAKS_VERSION: 8.21.2" in local
@@ -124,7 +124,7 @@ def test_copier_questions_and_tasks():
     assert "_subdirectory: skeleton" in text
     assert '_min_copier_version: "9.0.0"' in text
     for q in ("project_name:", "owner_contact:", "use_our_harness:", "harness_ref:", "use_our_memory_kit:",
-              "memory_kit_ref:", "harness_memory_rules:", "memory_store:", "template_ref:",
+              "memory_kit_ref:", "harness_memory_rules:", "use_spec_kit:", "require_evals:", "memory_store:", "template_ref:",
               "harness_url:", "memory_kit_url:", "template_url:"):
         assert re.search(rf"^{q}", text, re.M), q
     assert "default: v0.5.0" in text and "default: v1.1.0" in text

@@ -17,9 +17,10 @@ jobs:
   ci:
     uses: warpz0ne/agent-harness/.github/workflows/project-ci.yml@{{ harness_ref }}
     with:
-      # Your project's own test command. Leave empty to run only the kit checks.
-      # Example: test_cmd: 'python3 -m pytest -q'
-      test_cmd: ''
+      # Your project's own test command goes in front of the eval gate, joined with &&, for example
+      # 'python3 -m pytest -q && bash scripts/eval-gate.sh'. Keep the eval gate in: it runs evals/run.sh
+      # when it exists (the contract is in evals/README.md) and fails when evals/REQUIRED.txt exists.
+      test_cmd: 'bash scripts/eval-gate.sh'
 {%- else -%}
 # The one required gate for this project: secret scanning plus your own test command.
 # The required status check in the branch ruleset is exactly `ci-ok` (the job name, with no prefix).
@@ -60,4 +61,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/gitleaks" gitleaks
       - run: $RUNNER_TEMP/gitleaks/gitleaks git --redact --no-banner .
       - run: if [ -n "$TEST_CMD" ]; then bash -c "$TEST_CMD"; fi
+      # Runs evals/run.sh when it exists and fails when evals/REQUIRED.txt exists (see evals/README.md).
+      - name: Eval gate
+        run: bash scripts/eval-gate.sh
 {%- endif %}

@@ -55,3 +55,9 @@ Notional means what the same tokens would cost on a metered API.
 
 The orchestrator verifies cheap, checkable facts itself instead of asking or delegating, but
 only where data-residency rules allow it to touch the data.
+
+## 10. Evals gate CI
+
+Every project runs `scripts/eval-gate.sh` in CI. It runs the project's `evals/run.sh` when the file
+exists, and once the file `evals/REQUIRED.txt` exists a missing or failing eval suite fails the
+build. The full contract, and how it fits the spec workflow, is in specs-and-evals.md.

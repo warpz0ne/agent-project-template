@@ -73,6 +73,7 @@ SAFEGUARDS = {
         "follow the review rule in `.kit/harness/AGENTS.base.md`",
         "Without the harness this template sets no vendor requirement for reviewers or testers",
         "The tester is a separate pass from the reviewer.",
+        "Every project runs `scripts/eval-gate.sh` in CI.",
     ],
     "rendered-output-and-design.md": [
         "scored from images of the actual rendered pages and screens",
@@ -91,6 +92,15 @@ SAFEGUARDS = {
         "Never get around a security control to avoid asking",
         "The orchestrator is the owner's single point of contact.",
         "routes owner questions and decisions only through it",
+    ],
+    "specs-and-evals.md": [
+        "No feature code is written before the owner has approved its spec.",
+        "run `specify`, `plan`, `tasks` and `implement` in that order",
+        "A spec's success criteria name the eval cases that decide \"done\"",
+        "CI runs `scripts/eval-gate.sh` on every pull request.",
+        "the file `evals/REQUIRED.txt` exists",
+        "Do not edit an approved spec or its evals to make the build pass.",
+        "Eval cases and spec examples use synthetic data and no secrets",
     ],
     "terms-and-secrets.md": [
         "check that vendor's official terms and docs",
@@ -159,7 +169,8 @@ def render(**ctx):
         if ctx else jinja2.Environment().from_string(src).render()
 
 
-CHOICES = {"use_our_harness": True, "harness_memory_rules": False, "use_our_memory_kit": False}
+CHOICES = {"use_our_harness": True, "harness_memory_rules": False, "use_our_memory_kit": False,
+           "use_spec_kit": True}
 
 
 @pytest.mark.parametrize("ctx,name", [(dict(CHOICES), "Hub"), (dict(CHOICES, owner_contact="Ops Bot"), "Ops Bot")])
@@ -176,6 +187,18 @@ def test_agents_renders(ctx, name):
     assert "dire need" in s
     if name != "Hub":
         assert "Hub" not in s
+
+
+def test_agents_renders_without_spec_kit():
+    s = " ".join(render(**dict(CHOICES, use_spec_kit=False)).split())
+    assert "Spec Kit" not in s and ".specify" not in s
+    assert "The eval contract is in `evals/README.md`." in s
+
+
+def test_agents_renders_the_spec_kit_workflow():
+    s = " ".join(render(**CHOICES).split())
+    assert "Features here follow Spec Kit." in s
+    assert "`specify`, then `plan`, then `tasks`, then `implement`" in s
 
 
 def test_status_skeleton_renders():

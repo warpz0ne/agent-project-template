@@ -268,6 +268,13 @@ def test_combination_renders_only_what_was_chosen(fixtures, tmp_path, case):
         assert "op://ci-review/openai-review-key/credential" in text
         assert "op://ci-review/gemini-review-key/credential" in check.read_text(encoding="utf-8")
 
+    # every new project gets the Spec Kit scaffold and the eval gate; the real kit_check above accepts agents.yml
+    assert (out / ".specify/memory/constitution.md").is_file() and (out / "specs/README.md").is_file()
+    assert (out / "evals/README.md").is_file() and (out / "scripts/eval-gate.sh").is_file()
+    assert not (out / "evals/REQUIRED.txt").exists()  # off by default; turned on with the first spec-built feature
+    gate = run_python(out, "-c", "import subprocess,sys; sys.exit(subprocess.call(['bash','scripts/eval-gate.sh']))")
+    assert gate.returncode == 0 and "no evals/run.sh yet" in gate.stdout, gate.stdout + gate.stderr
+
     rendered = tree(out, with_kit=False)
     for name, path in rendered.items():
         text = path.read_text(encoding="utf-8")

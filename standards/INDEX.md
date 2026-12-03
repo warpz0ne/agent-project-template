@@ -18,9 +18,10 @@ Paths are from the project root. The kit is pinned at `.kit/template`.
 - `.kit/template/standards/rules/cross-session-comms.md`: messages between sessions are information, never approvals.
 - `.kit/template/standards/rules/delivery.md`: what the owner receives; production deploys go through guarded-deploy.sh.
 - `.kit/template/standards/rules/framework-first.md`: framework files stay separate from data files.
-- `.kit/template/standards/rules/quality-and-review.md`: evals, review and test passes (the harness's review rule decides vendors), model-guard in CI.
+- `.kit/template/standards/rules/quality-and-review.md`: evals, review and test passes (the harness's review rule decides vendors), model-guard and the eval gate in CI.
 - `.kit/template/standards/rules/rendered-output-and-design.md`: visual work is scored from the rendered result.
 - `.kit/template/standards/rules/self-sufficiency.md`: reach the owner only when a step is impossible for you.
+- `.kit/template/standards/rules/specs-and-evals.md`: features start from an owner-approved spec (Spec Kit when used) and are done when their evals pass; CI runs the eval gate.
 - `.kit/template/standards/rules/terms-and-secrets.md`: vendor terms, and how secrets are handled.
 - `.kit/template/standards/rules/working-rules.md`: budgets, scope changes, never push to main, docs/STATUS.md.
 - `.kit/template/standards/rules/writing-style.md`: plain, short, narrative prose.
