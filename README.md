@@ -17,10 +17,11 @@ copier copy --trust --vcs-ref v1.1.0 gh:warpz0ne/agent-project-template my-proje
 `--trust` lets Copier run the setup tasks in `copier.yml` (git init, then add and pin the
 submodules you chose).
 
-## The three choices
+## The choices
 
 Copier asks `project_name` and `owner_contact` (what the main agent is called, default Hub). It
-then asks three independent choices. Each one can be answered on its own.
+then asks five independent choices. Each one can be answered on its own, and the first three are
+described first.
 
 1. `use_our_harness` (default yes) pins agent-harness at `.kit/harness` and asks for `harness_ref`
    (default v0.5.0). The project then gets the harness rules, the review lanes and the shared CI gate.
@@ -31,6 +32,18 @@ then asks three independent choices. Each one can be answered on its own.
    write each lasting fact through to a memory store, and flush at handoff. It is asked only when the
    harness is used, and it then asks for `memory_store` in the form owner/name. A store you bring
    yourself (without the memory kit) must pass the memory-store contract test in its own repo.
+
+Two more choices cover how features are specified and checked. Neither depends on the harness or the
+memory kit.
+
+4. `use_spec_kit` (default yes) scaffolds GitHub Spec Kit: a short `.specify/memory/constitution.md` for
+   the project principles and a `specs/` folder (with a README) where each feature gets its own
+   folder. `AGENTS.md` and the `specs-and-evals.md` rule describe the order of work, which is
+   `specify`, `plan`, `tasks`, `implement`, with the owner approving the spec first.
+5. `require_evals` (default no) decides whether CI fails when the project has no `evals/run.sh`. A new
+   project has nothing to evaluate yet, so the gate starts out as a warning. The pull request that
+   ships the first feature built from a spec turns it on with
+   `copier update --data require_evals=true`, which adds `evals/REQUIRED.txt`.
 
 This template (`.kit/template`, `template_ref` default v1.1.0) is always pinned. It holds the
 standards and tools that every project reads. The standards stay vendor-neutral: the rule about
@@ -63,6 +76,14 @@ vendor requirement when it is off.
   day. Set the secret `OP_PREVIEW_SERVICE_ACCOUNT_TOKEN` as both an Actions and a Dependabot secret
   first, then add `independent-review` to the ruleset. Opted out (`use_independent_review=false`), the
   CI gate stays the one required check.
+- `scripts/eval-gate.sh` and `evals/README.md`: the evals contract. The script runs `evals/run.sh`
+  whenever it exists and fails the build when the suite fails. It is part of the one required gate
+  (the harness caller passes it as `test_cmd`, the local gate has its own step), so it adds no
+  second required check. Without `evals/run.sh` it warns and passes, unless `evals/REQUIRED.txt`
+  exists, and then it fails. Put your own test command in front of it, joined with `&&`, when the
+  harness caller is used.
+- With `use_spec_kit`, `.specify/memory/constitution.md` and `specs/README.md`. Run `specify init --here`
+  once to add Spec Kit's own commands and templates for your agent, and keep the constitution.
 - `.github/dependabot.yml`: weekly, one grouped pull request for submodule and workflow-tag bumps.
 
 ## Stable branch pins
@@ -108,7 +129,7 @@ the release tag. Do the same for `.kit/template`. Alternatively, run
 
 | Path | What it is | Reaches projects by |
 | --- | --- | --- |
-| `skeleton/` | Root files stamped once | `copier copy`, rare `copier update` |
+| `skeleton/` | Root files stamped once (including the Spec Kit scaffold and the eval gate) | `copier copy`, rare `copier update` |
 | `standards/INDEX.md` | Ordered reading list | submodule bump |
 | `standards/rules/` | Standing rules | submodule bump |
 | `standards/skills/` | Skills (kickoff interview, card rules) | submodule bump |

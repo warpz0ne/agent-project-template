@@ -62,6 +62,19 @@ reports, notifications and owner decisions only; the owner never visits other se
 The standing rules live in the kit, not in this file: `.kit/template/standards/INDEX.md` lists them.
 Read them all before starting work. New rules reach this project through a kit version bump.
 
+## Specs and evals
+
+{% if use_spec_kit -%}
+Features here follow Spec Kit. The project constitution is `.specify/memory/constitution.md`,
+and each feature lives in its own folder under `specs/`, which `specs/README.md` explains. Work goes
+in this order: `specify`, then `plan`, then `tasks`, then `implement`, with the owner approving the
+spec before any code is written. The spec's success criteria name the eval cases that decide "done".
+
+{% endif -%}
+The eval contract is in `evals/README.md`. CI runs `scripts/eval-gate.sh`, which runs `evals/run.sh`
+whenever it exists, and once the file `evals/REQUIRED.txt` exists a pull request without a
+passing eval suite cannot merge. The rule itself is `.kit/template/standards/rules/specs-and-evals.md`.
+
 ## Emergency exception: dire need
 
 This narrow exception does not change the default above. You may reach the
