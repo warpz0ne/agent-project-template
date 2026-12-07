@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Default `review_action_ref` (the independent-review action pin) moves to agent-harness v0.5.4
+  (`8bfa45818833672fea44de77c2a106cfa2771be8`, #18): the reviewer also checks scoped repositories
+  for an undocumented architecture change. New projects get that pin; existing projects bump their
+  workflow when they choose to.
+
+
 - New projects start with GitHub Spec Kit and an eval gate. Two new choices in `copier.yml`:
   `use_spec_kit` (default yes) stamps `.specify/memory/constitution.md` and `specs/README.md`, and
   `require_evals` (default no) stamps `evals/REQUIRED.txt`. Every project gets `evals/README.md` (the
