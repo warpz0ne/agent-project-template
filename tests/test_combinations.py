@@ -71,7 +71,7 @@ def fixtures(tmp_path_factory):
         # git blocks file:// submodules by default; the fixtures need them.
         "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "protocol.file.allow", "GIT_CONFIG_VALUE_0": "always",
     }
-    tags = ["v0.5.0", "v1.1.0", "v1.1.1"]
+    tags = ["v0.5.0", "v0.6.0", "v1.1.0", "v1.1.1"]
     # Clone first: the url rewrites below would also catch a GitHub fallback source.
     harness_dir, memory_dir = base / "harness-fixture", base / "memory-fixture"
     harness, harness_head = clone_real(source_of("harness"), harness_dir, tags)
@@ -294,7 +294,7 @@ def test_combination_renders_only_what_was_chosen(fixtures, tmp_path, case):
     assert required_status(out) == status
     assert "is exactly `" + status + "`" in ci  # the rendered comment states the required status for this combination
     if harness:
-        assert jobs_of(ci) == ["ci"] and "project-ci.yml@v0.5.0" in ci
+        assert jobs_of(ci) == ["ci"] and "project-ci.yml@v0.6.0" in ci
         assert "gitleaks" not in ci  # the secret scan lives in the harness's reusable gate
     else:
         # no harness: the render's own gate is the single `ci-ok` job, with a checksum-verified secret scan

@@ -25,7 +25,10 @@ def test_ci_cost_and_ruleset_rules():
         assert x in s, x
 
 
-def test_merge_opt_in_is_only_a_comment_in_agents_yml():
+def test_merge_on_green_is_on_by_default_from_harness_v0_6_0():
+    # The owner chose: new projects opt in. An older harness_ref (or a sha) keeps it a comment,
+    # because older readers reject the unknown key.
     s = (ROOT / "skeleton" / "agents.yml.jinja").read_text(encoding="utf-8")
-    assert "  # agents_merge_on_green: false" in s
-    assert "\n  agents_merge_on_green" not in s
+    assert "\n  agents_merge_on_green: true\n" in s
+    assert "  # agents_merge_on_green: true" in s
+    assert "^v0[.][0-5][.]" in s

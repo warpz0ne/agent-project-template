@@ -22,7 +22,7 @@ use_our_harness:
 harness_ref:
   type: str
   help: Which agent-harness tag should the project pin?
-  default: v0.5.0
+  default: v0.6.0
   when: "{{ use_our_harness }}"
   validator: >-
     {% if not (harness_ref | regex_search('^(v[0-9]+[.][0-9]+[.][0-9]+|[0-9a-f]{40})$')) %}
