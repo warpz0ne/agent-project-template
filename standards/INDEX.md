@@ -12,6 +12,7 @@ Paths are from the project root. The kit is pinned at `.kit/template`.
 ## 2. Standing rules
 
 - `.kit/template/standards/rules/README.md`: terms used in the rules, and the file list.
+- `.kit/template/standards/rules/apps-and-screens.md`: provider sign-in buttons, native capabilities behind a switch, notch room, one control per action, visual checks before a UI push.
 - `.kit/template/standards/rules/autonomy.md`: do the work yourself; the deploy gate is the one hard stop.
 - `.kit/template/standards/rules/close-the-gap.md`: look facts up instead of leaving them uncertain; write things down.
 - `.kit/template/standards/rules/cost-and-models.md`: name the model on every launch; keep spend honest.
