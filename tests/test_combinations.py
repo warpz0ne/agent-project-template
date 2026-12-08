@@ -168,8 +168,11 @@ def required_status(out):
     if "uses: warpz0ne/agent-harness/.github/workflows/project-ci.yml@" not in text:
         return caller
     reusable = (out / ".kit/harness/.github/workflows/project-ci.yml").read_text(encoding="utf-8")
-    (called,) = jobs_of(reusable)
-    return f"{caller} / {called}"
+    called = jobs_of(reusable)
+    # From harness v0.6.0 the reusable workflow has several jobs; the gate the ruleset requires is `ci-ok`.
+    gate = "ci-ok" if "ci-ok" in called else called[0] if len(called) == 1 else None
+    assert gate, f"no single gate job in project-ci.yml: {called}"
+    return f"{caller} / {gate}"
 
 
 def tree(root, with_kit=True):
@@ -228,7 +231,9 @@ def test_combination_renders_only_what_was_chosen(fixtures, tmp_path, case):
 
     agents = parse_agents_yml(out / "agents.yml")
     assert agents["schema"] == 1
-    assert agents["harness"] == {"use_ours": harness, "contract": 1, "memory_rules": memory_rules}
+    # From harness v0.6.0 (the default ref) new projects merge on green and have seen contract minor 1.
+    merge_on_green = {"agents_merge_on_green": True, "contract_minor_seen": 1} if harness else {}
+    assert agents["harness"] == {"use_ours": harness, "contract": 1, "memory_rules": memory_rules, **merge_on_green}
     assert agents["template"] == {"use_ours": True}
     assert agents["memory"] == {"use_our_kit": kit, "store": STORE if memory_rules else "", "contract": 1}
 
