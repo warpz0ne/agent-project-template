@@ -15,6 +15,6 @@ If a rule here seems to conflict with the card rules in `.kit/template/standards
 SKILL.md wins for card wording. How the repo separates reusable framework files from
 owner- and project-specific data is in framework-first.md.
 
-Files: autonomy.md, close-the-gap.md, cost-and-models.md, cross-session-comms.md,
+Files: apps-and-screens.md, autonomy.md, close-the-gap.md, cost-and-models.md, cross-session-comms.md,
 delivery.md, framework-first.md, quality-and-review.md, rendered-output-and-design.md,
 self-sufficiency.md, specs-and-evals.md, terms-and-secrets.md, working-rules.md, writing-style.md.

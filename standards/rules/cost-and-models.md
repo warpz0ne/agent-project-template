@@ -48,7 +48,24 @@ data that tests already pin (generated, vendored, lockfiles, media); always send
 migrations, workflows and anything security-relevant. Keep prompt prefixes fixed so caching
 applies. Use as few agents as the job needs. Log the cost per run.
 
-## 8. Model tiers
+## 8. CI minutes: push once, re-run only the failure
+
+Every push starts a CI run: know that before pushing, run the tests locally first, and batch
+related changes into one PR rather than several that each need a run. Say what a step will cost
+before taking it. When a check fails, reproduce only that check locally, then use "Re-run failed
+jobs", never a re-run of the whole workflow. Split a long browser or e2e suite into parallel
+shares, retry a failed test once and flag it as flaky, and let a docs-only PR skip it; pushes to
+the default branch and deploys always run everything. With the harness, its `project-ci.yml`
+inputs `e2e_cmd`, `e2e_shards` and `e2e_skip_paths` do this (`.kit/harness/docs/ci-and-merge.md`).
+
+## 9. The ruleset's "require branches to be up to date" costs CI
+
+With "require branches to be up to date before merging" on, every merge makes every other open PR
+out of date, and each must update and run CI again. A merge queue (the workflow then also runs on
+`merge_group`) or turning the setting off is cheaper. Which one to use is the owner's choice, on a
+card; agents do not change the ruleset.
+
+## 10. Model tiers
 
 Leads and the orchestrator may run on the strongest model tier. Builders, reviewers and testers
 run on a mid tier by default. Escalate ONE agent to the top tier only for hard design work,

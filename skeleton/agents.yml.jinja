@@ -4,6 +4,7 @@ harness:
   use_ours: {{ 'true' if use_our_harness else 'false' }}
   contract: 1
   memory_rules: {{ 'true' if (use_our_harness and harness_memory_rules) else 'false' }}
+  # agents_merge_on_green: false  # owner opt-in: agents may merge once every required check is green (agent-harness v0.6.0+)
 template:
   use_ours: true
 memory:
