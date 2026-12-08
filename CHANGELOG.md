@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v1.2.0
+
+- New projects pin agent-harness **v0.6.0** (`harness_ref` default) and start with
+  `harness.agents_merge_on_green: true` and `harness.contract_minor_seen: 1` in `agents.yml` (owner default,
+  2026-12-08). A project that picks an older `harness_ref` or a commit sha keeps the key as a comment, because
+  older readers reject it. Rulesets keep "require branches to be up to date" (owner, 2026-12-08).
 - App and CI-cost practices from a consuming project (2026-12-08), for new and existing projects (they
   reach a project through the kit pin, with no project file change):
   - New rule `standards/rules/apps-and-screens.md` (listed in `standards/INDEX.md`): provider-styled sign-in
