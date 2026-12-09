@@ -4,7 +4,11 @@ harness:
   use_ours: {{ 'true' if use_our_harness else 'false' }}
   contract: 1
   memory_rules: {{ 'true' if (use_our_harness and harness_memory_rules) else 'false' }}
-template:
+{% if use_our_harness and not (harness_ref | regex_search('^v0[.][0-5][.]|^[0-9a-f]{40}$')) %}  # Owner default: agents may merge once every required check is green (agent-harness v0.6.0+).
+  agents_merge_on_green: true
+  contract_minor_seen: 1
+{% else %}  # agents_merge_on_green: true  # owner opt-in: agents may merge once every required check is green (needs agent-harness v0.6.0+)
+{% endif %}template:
   use_ours: true
 memory:
   use_our_kit: {{ 'true' if use_our_memory_kit else 'false' }}

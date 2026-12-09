@@ -2,11 +2,32 @@
 
 ## Unreleased
 
-- Default `review_action_ref` (the independent-review action pin) moves to agent-harness v0.5.4
-  (`8bfa45818833672fea44de77c2a106cfa2771be8`, #18): the reviewer also checks scoped repositories
-  for an undocumented architecture change. New projects get that pin; existing projects bump their
-  workflow when they choose to.
+- Default `review_action_ref` (the independent-review action pin) moves from agent-harness
+  `dc0b78a98920ee2162583be40cfe4ef263be3ab2` (main, 2026-12-02, #14) to the v0.6.0 release commit
+  `3c51a6d22619548531bf42dc755c5e2ca4a02052` (#19). The action itself is the same as at v0.5.4 (`8bfa458`, #18): the reviewer also checks scoped
+  repositories for an undocumented architecture change, minor findings no longer block, and an owner override
+  works on bot-opened pull requests. New projects get that pin; existing projects bump their workflow when they
+  choose to.
 
+## v1.2.0
+
+- New projects pin agent-harness **v0.6.0** (`harness_ref` default) and start with
+  `harness.agents_merge_on_green: true` and `harness.contract_minor_seen: 1` in `agents.yml` (owner default,
+  2026-12-08). A project that picks an older `harness_ref` or a commit sha keeps the key as a comment, because
+  older readers reject it. Rulesets keep "require branches to be up to date" (owner, 2026-12-08).
+- App and CI-cost practices from a consuming project (2026-12-08), for new and existing projects (they
+  reach a project through the kit pin, with no project file change):
+  - New rule `standards/rules/apps-and-screens.md` (listed in `standards/INDEX.md`): provider-styled sign-in
+    buttons in the theme's light or dark variant, native capabilities behind an app-config switch with a
+    config plugin that strips the entitlement when off, room beyond the safe-area inset on list and form
+    screens, one control per action, top-anchored screens on large windows, and local screenshots at phone,
+    smallest and desktop sizes in every theme before a UI push.
+  - `cost-and-models.md`: new rule 8 (push once, reproduce only the failed check and "Re-run failed jobs",
+    shard expensive suites, docs-only PRs skip them) and rule 9 ("require branches to be up to date" re-runs
+    CI on every open PR after each merge; a merge queue or turning it off is cheaper; the owner chooses).
+    Model tiers is now rule 10.
+  - `agents.yml` in new projects carries the harness's new owner opt-in `harness.agents_merge_on_green` as a
+    comment (it needs agent-harness v0.6.0 or later, whose reader accepts the key).
 
 - New projects start with GitHub Spec Kit and an eval gate. Two new choices in `copier.yml`:
   `use_spec_kit` (default yes) stamps `.specify/memory/constitution.md` and `specs/README.md`, and

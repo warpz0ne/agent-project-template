@@ -50,6 +50,13 @@ SAFEGUARDS = {
         "still need the owner's approval, given through the orchestrator",
         "No secrets in messages",
     ],
+    "apps-and-screens.md": [
+        "Sign-in buttons use the provider's own design",
+        "Never restyle them in the app's brand colours",
+        "a config plugin strips the",
+        "No duplicate buttons.",
+        "the light theme included",
+    ],
     "delivery.md": [
         "The default deliverable is the simplest thing the owner can open with zero setup",
         "## Production deploys go through guarded-deploy.sh",

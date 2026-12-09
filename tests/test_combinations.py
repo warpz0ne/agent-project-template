@@ -71,7 +71,7 @@ def fixtures(tmp_path_factory):
         # git blocks file:// submodules by default; the fixtures need them.
         "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "protocol.file.allow", "GIT_CONFIG_VALUE_0": "always",
     }
-    tags = ["v0.5.0", "v1.1.0", "v1.1.1"]
+    tags = ["v0.5.0", "v0.6.0", "v1.1.0", "v1.1.1"]
     # Clone first: the url rewrites below would also catch a GitHub fallback source.
     harness_dir, memory_dir = base / "harness-fixture", base / "memory-fixture"
     harness, harness_head = clone_real(source_of("harness"), harness_dir, tags)
@@ -168,8 +168,11 @@ def required_status(out):
     if "uses: warpz0ne/agent-harness/.github/workflows/project-ci.yml@" not in text:
         return caller
     reusable = (out / ".kit/harness/.github/workflows/project-ci.yml").read_text(encoding="utf-8")
-    (called,) = jobs_of(reusable)
-    return f"{caller} / {called}"
+    called = jobs_of(reusable)
+    # From harness v0.6.0 the reusable workflow has several jobs; the gate the ruleset requires is `ci-ok`.
+    gate = "ci-ok" if "ci-ok" in called else called[0] if len(called) == 1 else None
+    assert gate, f"no single gate job in project-ci.yml: {called}"
+    return f"{caller} / {gate}"
 
 
 def tree(root, with_kit=True):
@@ -228,7 +231,9 @@ def test_combination_renders_only_what_was_chosen(fixtures, tmp_path, case):
 
     agents = parse_agents_yml(out / "agents.yml")
     assert agents["schema"] == 1
-    assert agents["harness"] == {"use_ours": harness, "contract": 1, "memory_rules": memory_rules}
+    # From harness v0.6.0 (the default ref) new projects merge on green and have seen contract minor 1.
+    merge_on_green = {"agents_merge_on_green": True, "contract_minor_seen": 1} if harness else {}
+    assert agents["harness"] == {"use_ours": harness, "contract": 1, "memory_rules": memory_rules, **merge_on_green}
     assert agents["template"] == {"use_ours": True}
     assert agents["memory"] == {"use_our_kit": kit, "store": STORE if memory_rules else "", "contract": 1}
 
@@ -262,7 +267,7 @@ def test_combination_renders_only_what_was_chosen(fixtures, tmp_path, case):
     assert review.exists() == harness and check.exists() == harness
     if harness:
         text = review.read_text(encoding="utf-8")
-        assert "uses: warpz0ne/agent-harness/.github/actions/independent-review@8bfa45818833672fea44de77c2a106cfa2771be8" in text
+        assert "uses: warpz0ne/agent-harness/.github/actions/independent-review@3c51a6d22619548531bf42dc755c5e2ca4a02052" in text
         assert "pull_request_target:" in text and "\n  pull_request:" not in text
         assert "actions/checkout" not in text and "secrets.OP_PREVIEW_SERVICE_ACCOUNT_TOKEN" in text
         assert "op://ci-review/openai-review-key/credential" in text
@@ -294,7 +299,7 @@ def test_combination_renders_only_what_was_chosen(fixtures, tmp_path, case):
     assert required_status(out) == status
     assert "is exactly `" + status + "`" in ci  # the rendered comment states the required status for this combination
     if harness:
-        assert jobs_of(ci) == ["ci"] and "project-ci.yml@v0.5.0" in ci
+        assert jobs_of(ci) == ["ci"] and "project-ci.yml@v0.6.0" in ci
         assert "gitleaks" not in ci  # the secret scan lives in the harness's reusable gate
     else:
         # no harness: the render's own gate is the single `ci-ok` job, with a checksum-verified secret scan
