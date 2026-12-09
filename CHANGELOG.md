@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Default `review_action_ref` (the independent-review action pin) moves from agent-harness
+  `dc0b78a98920ee2162583be40cfe4ef263be3ab2` (main, 2026-12-02, #14) to the v0.6.0 release commit
+  `3c51a6d22619548531bf42dc755c5e2ca4a02052` (#19). The action itself is the same as at v0.5.4 (`8bfa458`, #18): the reviewer also checks scoped
+  repositories for an undocumented architecture change, minor findings no longer block, and an owner override
+  works on bot-opened pull requests. New projects get that pin; existing projects bump their workflow when they
+  choose to.
+
 ## v1.2.0
 
 - New projects pin agent-harness **v0.6.0** (`harness_ref` default) and start with

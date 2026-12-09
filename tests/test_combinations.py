@@ -267,7 +267,7 @@ def test_combination_renders_only_what_was_chosen(fixtures, tmp_path, case):
     assert review.exists() == harness and check.exists() == harness
     if harness:
         text = review.read_text(encoding="utf-8")
-        assert "uses: warpz0ne/agent-harness/.github/actions/independent-review@dc0b78a98920ee2162583be40cfe4ef263be3ab2" in text
+        assert "uses: warpz0ne/agent-harness/.github/actions/independent-review@3c51a6d22619548531bf42dc755c5e2ca4a02052" in text
         assert "pull_request_target:" in text and "\n  pull_request:" not in text
         assert "actions/checkout" not in text and "secrets.OP_PREVIEW_SERVICE_ACCOUNT_TOKEN" in text
         assert "op://ci-review/openai-review-key/credential" in text
