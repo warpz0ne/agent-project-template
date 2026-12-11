@@ -69,7 +69,8 @@ jobs:
           echo "vendor=$vendor" >> "$GITHUB_OUTPUT"
       # Pinned to a full agent-harness commit sha (review_action_ref), never a movable tag. The action runs the review
       # script from that commit, never from the PR. Exit codes: 0 PASS, 1 FAIL, 3 BLOCKED (a vendor key is missing or a
-      # vendor hit a limit; nothing switches to another vendor).
+      # vendor hit a limit). With op-xai-ref set (below), a role whose vendor is out of credit or quota moves to xAI
+      # instead, unless xAI is the builder's company or the other role's vendor; other errors still block.
       - uses: warpz0ne/agent-harness/.github/actions/independent-review@{% endraw %}{{ review_action_ref }}{% raw %}
         with:
           op-service-account-token: ${{ secrets.OP_PREVIEW_SERVICE_ACCOUNT_TOKEN }}
@@ -80,4 +81,6 @@ jobs:
           # Prefer item ids (op://<vault-id>/<item-id>/credential): a renamed item then never breaks a review.
           op-openai-ref: {% endraw %}{{ review_op_openai_ref }}{% raw %}
           op-gemini-ref: {% endraw %}{{ review_op_gemini_ref }}{% raw %}
+          # CI-only xAI key, credit fallback lane (owner)
+          op-xai-ref: op://github-actions-secrets-preview/xai-ci-review-key/credential
 {% endraw %}
