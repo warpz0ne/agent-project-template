@@ -2,6 +2,9 @@
 and the closing question.
 
 Usage: python check_kickoff_brief.py [path]   (default docs/kickoff-brief.md)
+
+Prints one line and exits 0 when the brief passes. Prints the first problem found and exits 1
+when it does not, or when the file cannot be read.
 """
 import re
 import sys
@@ -22,21 +25,25 @@ def _section(text):
 
 
 def _answer(section):
+    """The text after 'Answer:' in the closing section, up to a 'Folded into:' line, stripped."""
     m = re.search(r"^Answer:(.*?)(?=^Folded into:|\Z)", section, re.M | re.S | re.I)
     return m.group(1).strip() if m else ""
 
 
 def _folded(section):
+    """The value on the 'Folded into:' line of the closing section, or an empty string."""
     m = re.search(r"^Folded into:[ \t]*(.*)$", section, re.M | re.I)
     return m.group(1).strip() if m else ""
 
 
 def _empty(value):
+    """True for an unfilled value: empty, just TODO, or starting with TODO: (case and trailing punctuation ignored)."""
     v = value.strip().rstrip(".!?,;: ").lower()
     return not v or v == "todo" or v.startswith("todo:")
 
 
 def _normalize(value):
+    """Lowercase the value, drop apostrophes, and turn each run of other punctuation into one space."""
     value = value.lower().replace("'", "").replace("’", "")
     # \W keeps letters and digits from every script, so non-English text
     # never disappears before the "nothing else" match.
@@ -123,6 +130,7 @@ def _closing(text):
 
 
 def main(argv):
+    """Command-line entry point: check the brief at argv[1] (default docs/kickoff-brief.md); return the exit code."""
     path = argv[1] if len(argv) > 1 else "docs/kickoff-brief.md"
     try:
         with open(path, encoding="utf-8") as f:

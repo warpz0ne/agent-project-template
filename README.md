@@ -10,6 +10,9 @@ Part of a three-repo set: [agent-harness](https://github.com/warpz0ne/agent-harn
 
 ## Start a project
 
+You need git and Copier 9.0.0 or later (`copier.yml` sets `_min_copier_version: "9.0.0"`), plus
+network access to GitHub, because the setup tasks clone the submodules from there.
+
 ```bash
 copier copy --trust --vcs-ref v1.1.0 gh:warpz0ne/agent-project-template my-project
 ```
@@ -24,7 +27,10 @@ then asks five independent choices. Each one can be answered on its own, and the
 described first.
 
 1. `use_our_harness` (default yes) pins agent-harness at `.kit/harness` and asks for `harness_ref`
-   (default v0.5.0). The project then gets the harness rules, the review lanes and the shared CI gate.
+   (default v0.6.0). The project then gets the harness rules, the review lanes and the shared CI gate.
+   With the harness on, Copier also asks `use_independent_review` (default yes) and, when that is
+   yes, `review_action_ref` (a full agent-harness commit sha), `review_op_openai_ref` and
+   `review_op_gemini_ref` (1Password secret references). See "What lands in the project" below.
 2. `use_our_memory_kit` (default no) pins personal-memory-kit at `.kit/memory` and asks for
    `memory_kit_ref` (default v1.1.1). The project then gets the kit's tools for a memory store.
    This question is always asked, even when the harness is not used.
@@ -129,11 +135,12 @@ the release tag. Do the same for `.kit/template`. Alternatively, run
 
 | Path | What it is | Reaches projects by |
 | --- | --- | --- |
+| `copier.yml` | The Copier questions, defaults and setup tasks | `copier copy`, `copier update` |
 | `skeleton/` | Root files stamped once (including the Spec Kit scaffold and the eval gate) | `copier copy`, rare `copier update` |
 | `standards/INDEX.md` | Ordered reading list | submodule bump |
 | `standards/rules/` | Standing rules | submodule bump |
 | `standards/skills/` | Skills (kickoff interview, card rules) | submodule bump |
-| `tools/` | browser, deploy gate, model-guard; run as `python3 .kit/template/tools/...` | submodule bump |
+| `tools/` | browser (Node), deploy gate (bash and Python), model-guard (Python); run from `.kit/template/tools/...`, see each folder's README | submodule bump |
 | `tests/` | This repo's tests | not shipped |
 | `scripts/`, `.gitleaks.toml` | Scrub and secret checks for this repo | not shipped |
 
@@ -144,7 +151,12 @@ Tools use the current folder, so run them from the project root.
 ```bash
 pip install pytest jinja2 copier==9.19.1
 python -m pytest -q -p no:cacheprovider
+python3 scripts/scrub_check.py
 ```
+
+`scripts/scrub_check.py` scans every tracked file for hidden Unicode characters, email addresses
+outside example domains and phone-number shapes. It prints `scrub_check: clean` and exits 0 when
+nothing is found.
 
 The render tests are skipped when `copier` is not installed; CI always runs them. They render all
 eight combinations of the three choices with the setup tasks, plus a test that turns choices off

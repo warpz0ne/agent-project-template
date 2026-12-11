@@ -42,7 +42,7 @@ request that removes or skips the eval suite is rejected in review, and CI fails
 
 ## 6. Spec changes during a build are scope changes
 
-If the work shows the spec is wrong, stop and send the owner a card (working-rules.md rule on scope
+If the work shows the spec is wrong, stop and send the owner a card (working-rules.md rule 2, on scope
 changes). Do not edit an approved spec or its evals to make the build pass.
 
 ## 7. Fixtures are synthetic

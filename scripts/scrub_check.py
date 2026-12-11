@@ -19,10 +19,12 @@ PHONE = re.compile(r"(?<![\w.])(\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?![\
 SKIP = {"LICENSE"}
 
 def tracked(root):
+    """Return the paths git tracks under root, relative to root (runs git ls-files)."""
     out = subprocess.run(["git", "-C", root, "ls-files", "-z"], capture_output=True, check=True).stdout
     return [p for p in out.decode().split("\0") if p]
 
 def main():
+    """Parse the arguments, scan every tracked file, print each hit and return the exit code (1 on any hit)."""
     ap = argparse.ArgumentParser(); ap.add_argument("--terms"); ap.add_argument("root", nargs="?", default=".")
     a = ap.parse_args()
     terms = []
