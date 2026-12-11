@@ -27,7 +27,7 @@ then asks five independent choices. Each one can be answered on its own, and the
 described first.
 
 1. `use_our_harness` (default yes) pins agent-harness at `.kit/harness` and asks for `harness_ref`
-   (default v0.6.0). The project then gets the harness rules, the review lanes and the shared CI gate.
+   (default v0.6.1). The project then gets the harness rules, the review lanes and the shared CI gate.
    With the harness on, Copier also asks `use_independent_review` (default yes) and, when that is
    yes, `review_action_ref` (a full agent-harness commit sha), `review_op_openai_ref` and
    `review_op_gemini_ref` (1Password secret references). See "What lands in the project" below.

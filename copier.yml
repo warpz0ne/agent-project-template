@@ -22,7 +22,7 @@ use_our_harness:
 harness_ref:
   type: str
   help: Which agent-harness tag should the project pin?
-  default: v0.6.0
+  default: v0.6.1
   when: "{{ use_our_harness }}"
   validator: >-
     {% if not (harness_ref | regex_search('^(v[0-9]+[.][0-9]+[.][0-9]+|[0-9a-f]{40})$')) %}
@@ -40,11 +40,11 @@ use_independent_review:
 review_action_ref:
   type: str
   help: Full agent-harness commit sha the review action is pinned to (a tag can move; this job holds a secret)
-  default: 3c51a6d22619548531bf42dc755c5e2ca4a02052
+  default: 261e21e2a88899722d5632aa01fe4c7d106217d4
   when: "{{ use_our_harness and use_independent_review }}"
   validator: >-
     {% if not (review_action_ref | regex_search('^[0-9a-f]{40}$')) %}
-    Use a 40-character lowercase commit sha of agent-harness (agent-harness v0.6.0, #19, is 3c51a6d22619548531bf42dc755c5e2ca4a02052).
+    Use a 40-character lowercase commit sha of agent-harness (agent-harness v0.6.1 is 261e21e2a88899722d5632aa01fe4c7d106217d4).
     {% endif %}
 
 review_op_openai_ref:
