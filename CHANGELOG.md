@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- New projects pin agent-harness **v0.7.0**: the `harness_ref` default moves from v0.6.1 to v0.7.0, and the
+  default `review_action_ref` moves from `261e21e2a88899722d5632aa01fe4c7d106217d4` (v0.6.1) to the v0.7.0
+  release commit `ca1e16b15602d0cdd7b36ae6c7e2067b9662c963`. v0.7.0 adds configurable reviewer/tester routing
+  (an optional `review-routing.json` at the repository root) with an ordered per-run fallback; without a routing
+  file the review behaves as in v0.6.1, and new projects do not get one. `contracts.json` is unchanged
+  (harness_rules 1.1). Existing projects bump their pins when they choose to. Release notes:
+  https://github.com/warpz0ne/agent-harness/releases/tag/v0.7.0
 - The skeleton `independent-review.yml` wires the agent-harness v0.6.1 credit fallback lane (xAI): the action's
   `with:` block now sets `op-xai-ref: op://github-actions-secrets-preview/xai-ci-review-key/credential` (CI-only
   xAI key, owner, 2026-12-11; never a personal key). `xai-model` stays unset, so the action default applies

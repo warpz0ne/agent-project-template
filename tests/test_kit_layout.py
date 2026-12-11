@@ -127,7 +127,7 @@ def test_copier_questions_and_tasks():
               "memory_kit_ref:", "harness_memory_rules:", "use_spec_kit:", "require_evals:", "memory_store:", "template_ref:",
               "harness_url:", "memory_kit_url:", "template_url:"):
         assert re.search(rf"^{q}", text, re.M), q
-    assert "default: v0.6.1" in text and "default: v1.1.0" in text
+    assert "default: v0.7.0" in text and "default: v1.1.0" in text
     assert text.count("when: false") == 3  # the three hidden url questions
     assert "git init -b main" in text
     for path in (".kit/harness", ".kit/template", ".kit/memory"):
@@ -163,7 +163,7 @@ def test_copier_render_with_tasks_skipped(tmp_path):
     assert not (out / ".github" / "workflows" / "model-guard.yml").exists()
     assert not (out / ".kit").exists()  # tasks skipped: the submodules are not added here
     ci = (out / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    assert "agent-harness/.github/workflows/project-ci.yml@v0.6.1" in ci
+    assert "agent-harness/.github/workflows/project-ci.yml@v0.7.0" in ci
     agents = (out / "AGENTS.md").read_text(encoding="utf-8")
     assert "Ops Bot" in agents and "Demo" in agents
     for f in out.rglob("*"):
@@ -173,7 +173,7 @@ def test_copier_render_with_tasks_skipped(tmp_path):
                 t = re.sub(r"\$\{\{.*?\}\}", "", t)
             assert "{{" not in t and "{%" not in t, f
     answers = (out / ".copier-answers.yml").read_text(encoding="utf-8")
-    assert "harness_ref: v0.6.1" in answers and "template_ref: v1.1.0" in answers
+    assert "harness_ref: v0.7.0" in answers and "template_ref: v1.1.0" in answers
     assert "use_our_harness: true" in answers and "use_our_memory_kit: false" in answers
     agents_yml = (out / "agents.yml").read_text(encoding="utf-8")
     assert "use_ours: true" in agents_yml and "use_our_kit: false" in agents_yml
