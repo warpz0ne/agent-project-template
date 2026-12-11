@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- New projects pin agent-harness **v0.6.1**: the `harness_ref` default moves from v0.6.0 to v0.6.1, and the
+  default `review_action_ref` moves from `3c51a6d22619548531bf42dc755c5e2ca4a02052` (v0.6.0) to the v0.6.1
+  release commit `261e21e2a88899722d5632aa01fe4c7d106217d4`. v0.6.1 adds the independent-review credit
+  fallback lane (xAI), which stays off unless a caller sets the optional `op-xai-ref` input; new projects do
+  not set it. `contracts.json` is unchanged (harness_rules 1.1). Existing projects bump their pins when they
+  choose to. Release notes: https://github.com/warpz0ne/agent-harness/releases/tag/v0.6.1
 - Default `review_action_ref` (the independent-review action pin) moves from agent-harness
   `dc0b78a98920ee2162583be40cfe4ef263be3ab2` (main, 2026-12-02, #14) to the v0.6.0 release commit
   `3c51a6d22619548531bf42dc755c5e2ca4a02052` (#19). The action itself is the same as at v0.5.4 (`8bfa458`, #18): the reviewer also checks scoped
