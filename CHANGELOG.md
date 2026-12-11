@@ -8,8 +8,9 @@
   (grok-4.7). With the lane on, review data can go to xAI as a new external model: when the reviewer or tester
   vendor runs out of credit or quota, that role moves to xAI only if xAI is neither the builder's company nor
   the other role's vendor, so cross-vendor separation still holds. Rate limits, missing keys and other errors
-  still block. The key is read with the existing `OP_PREVIEW_SERVICE_ACCOUNT_TOKEN`. The workflow runs from the
-  base branch, so the lane takes effect after merge.
+  still block. The key is read with the existing `OP_PREVIEW_SERVICE_ACCOUNT_TOKEN`. This changes the skeleton only:
+  a project generated from the template (or updated with `copier update`) gets the lane, and it takes effect in that
+  project once its workflow is on its main branch. This repository has no review workflow of its own.
 - New projects pin agent-harness **v0.6.1**: the `harness_ref` default moves from v0.6.0 to v0.6.1, and the
   default `review_action_ref` moves from `3c51a6d22619548531bf42dc755c5e2ca4a02052` (v0.6.0) to the v0.6.1
   release commit `261e21e2a88899722d5632aa01fe4c7d106217d4`. v0.6.1 adds the independent-review credit
