@@ -5,7 +5,8 @@ A small Playwright helper so agents open, drive and screenshot pages themselves
 
 - `node .kit/template/tools/browser/shot.mjs URL OUT.png [WIDTH] [HEIGHT]` saves a full-page screenshot and
   prints the page title, any page errors, and how far the page overflows sideways (0 is good).
-  Exit code 1 if the page had errors or did not load.
+  Exit code 1 if the page had errors, answered with a status of 400 or more, or did not load;
+  64 for a usage error, and 69 when `playwright` cannot be loaded.
 - It uses the `playwright` package already on the machine. If there is none:
   `npm install --no-save playwright && npx playwright install chromium`.
 - Screens the owner will judge are scored from these images, never from code or text
