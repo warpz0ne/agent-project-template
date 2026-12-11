@@ -80,4 +80,6 @@ jobs:
           # Prefer item ids (op://<vault-id>/<item-id>/credential): a renamed item then never breaks a review.
           op-openai-ref: {% endraw %}{{ review_op_openai_ref }}{% raw %}
           op-gemini-ref: {% endraw %}{{ review_op_gemini_ref }}{% raw %}
+          # CI-only xAI key, credit fallback lane (owner)
+          op-xai-ref: op://github-actions-secrets-preview/xai-ci-review-key/credential
 {% endraw %}
