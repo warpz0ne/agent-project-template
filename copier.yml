@@ -1,5 +1,5 @@
 # Copier settings for agent-project-template.
-# Run: copier copy --trust --vcs-ref v1.1.0 gh:warpz0ne/agent-project-template my-project
+# Run: copier copy --trust --vcs-ref v1.3.0 gh:warpz0ne/agent-project-template my-project
 _subdirectory: skeleton
 _min_copier_version: "9.0.0"
 
@@ -114,7 +114,7 @@ memory_store:
 template_ref:
   type: str
   help: Which agent-project-template tag should the project pin?
-  default: v1.1.0
+  default: v1.3.0
   validator: >-
     {% if not (template_ref | regex_search('^(v[0-9]+[.][0-9]+[.][0-9]+|[0-9a-f]{40})$')) %}
     Use a release tag such as v1.1.0 (v<major>.<minor>.<patch>) or a 40-character lowercase commit sha.
