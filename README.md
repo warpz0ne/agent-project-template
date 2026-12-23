@@ -30,7 +30,9 @@ described first.
    (default v0.7.0). The project then gets the harness rules, the review lanes and the shared CI gate.
    With the harness on, Copier also asks `use_independent_review` (default yes) and, when that is
    yes, `review_action_ref` (a full agent-harness commit sha), `review_op_openai_ref` and
-   `review_op_gemini_ref` (1Password secret references). See "What lands in the project" below.
+   `review_op_gemini_ref` (1Password secret references; the defaults are placeholders, so give your own),
+   `review_op_xai_ref` (an optional stand-in key, empty by default) and `review_secret_name` (the
+   repository secret with the 1Password token, default `OP_REVIEW_SERVICE_ACCOUNT_TOKEN`). See "What lands in the project" below.
 2. `use_our_memory_kit` (default no) pins personal-memory-kit at `.kit/memory` and asks for
    `memory_kit_ref` (default v1.1.1). The project then gets the kit's tools for a memory store.
    This question is always asked, even when the harness is not used.
@@ -79,7 +81,7 @@ vendor requirement when it is off.
   exactly `independent-review`, next to the CI gate: `.github/workflows/independent-review.yml` runs the
   harness review action (OpenAI reviewer, Gemini tester) on `pull_request_target`, pinned to a full
   agent-harness sha, and `.github/workflows/ci-review-credential-check.yml` checks its credential every
-  day. Set the secret `OP_PREVIEW_SERVICE_ACCOUNT_TOKEN` as both an Actions and a Dependabot secret
+  day. Set the secret named in `review_secret_name` as both an Actions and a Dependabot secret
   first, then add `independent-review` to the ruleset. Opted out (`use_independent_review=false`), the
   CI gate stays the one required check.
 - `scripts/eval-gate.sh` and `evals/README.md`: the evals contract. The script runs `evals/run.sh`

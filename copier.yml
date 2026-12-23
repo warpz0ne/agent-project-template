@@ -33,7 +33,8 @@ use_independent_review:
   type: bool
   help: >-
     Run the harness cross-vendor review on every pull request (OpenAI reviewer, Gemini tester, in
-    GitHub Actions) and check its credential daily? Needs the secret OP_PREVIEW_SERVICE_ACCOUNT_TOKEN.
+    GitHub Actions) and check its credential daily? Needs one repository
+    secret, named in review_secret_name.
   default: "{{ use_our_harness }}"
   when: "{{ use_our_harness }}"
 
@@ -50,7 +51,7 @@ review_action_ref:
 review_op_openai_ref:
   type: str
   help: 1Password secret reference of the OpenAI review key (op://<vault>/<item>/<field>; item ids survive renames)
-  default: op://ci-review/openai-review-key/credential
+  default: op://example-vault/openai-review-key/credential
   when: "{{ use_our_harness and use_independent_review }}"
   validator: >-
     {% if not (review_op_openai_ref | regex_search('^op://[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$')) %}
@@ -60,11 +61,33 @@ review_op_openai_ref:
 review_op_gemini_ref:
   type: str
   help: 1Password secret reference of the Gemini review key (op://<vault>/<item>/<field>; item ids survive renames)
-  default: op://ci-review/gemini-review-key/credential
+  default: op://example-vault/gemini-review-key/credential
   when: "{{ use_our_harness and use_independent_review }}"
   validator: >-
     {% if not (review_op_gemini_ref | regex_search('^op://[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$')) %}
     Use a 1Password secret reference such as op://vault/item/credential (letters, digits, dot, underscore, hyphen).
+    {% endif %}
+
+review_op_xai_ref:
+  type: str
+  help: >-
+    1Password secret reference of an xAI key that stands in when a review vendor runs out of credit?
+    Leave it empty for no stand-in.
+  default: ""
+  when: "{{ use_our_harness and use_independent_review }}"
+  validator: >-
+    {% if review_op_xai_ref and not (review_op_xai_ref | regex_search('^op://[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$')) %}
+    Use a 1Password secret reference such as op://vault/item/credential, or leave it empty.
+    {% endif %}
+
+review_secret_name:
+  type: str
+  help: Which repository secret (Actions and Dependabot) holds the 1Password service account token for the reviews?
+  default: OP_REVIEW_SERVICE_ACCOUNT_TOKEN
+  when: "{{ use_our_harness and use_independent_review }}"
+  validator: >-
+    {% if not (review_secret_name | regex_search('^[A-Z][A-Z0-9_]*$')) or review_secret_name.startswith('GITHUB_') %}
+    Use capital letters, digits and underscores, starting with a letter and not with GITHUB_.
     {% endif %}
 
 use_spec_kit:

@@ -229,6 +229,37 @@ def test_review_custom_pin_and_references_reach_both_files(tmp_path):
     assert "unknown builder for branch" in review  # attribution fails closed
 
 
+def test_review_secret_name_and_stand_in_key_are_the_owners_answers(tmp_path):
+    wf = _render_review(tmp_path, "review_secret_name=MY_REVIEW_TOKEN", "review_op_xai_ref=op://v1/xa/credential")
+    review = (wf / "independent-review.yml").read_text(encoding="utf-8")
+    check = (wf / "ci-review-credential-check.yml").read_text(encoding="utf-8")
+    assert "          op-gemini-ref: op://example-vault/gemini-review-key/credential\n" in review
+    assert "          op-xai-ref: op://v1/xa/credential\n" in review
+    for text in (review, check):
+        assert "secrets.MY_REVIEW_TOKEN }}" in text and "OP_REVIEW_SERVICE_ACCOUNT_TOKEN" not in text
+
+
+def test_review_without_a_stand_in_key_leaves_the_fallback_off(tmp_path):
+    review = (_render_review(tmp_path) / "independent-review.yml").read_text(encoding="utf-8")
+    assert "op-xai-ref:" not in review
+    assert review.endswith("          op-gemini-ref: op://example-vault/gemini-review-key/credential\n")
+    assert "op-service-account-token: ${{ secrets.OP_REVIEW_SERVICE_ACCOUNT_TOKEN }}" in review
+
+
+@pytest.mark.parametrize("answer", ["review_secret_name=GITHUB_TOKEN", "review_secret_name=my token",
+                                    "review_secret_name=", "review_op_xai_ref=not-a-reference"])
+def test_review_answers_that_cannot_work_are_refused(tmp_path, answer):
+    if shutil.which("copier") is None:
+        pytest.skip("copier is not installed locally; CI installs it")
+    src = tmp_path / "tpl"
+    src.mkdir()
+    shutil.copy(ROOT / "copier.yml", src / "copier.yml")
+    shutil.copytree(SKELETON, src / "skeleton")
+    r = subprocess.run(["copier", "copy", "--defaults", "--skip-tasks", "--data", "project_name=Demo",
+                        "--data", answer, str(src), str(tmp_path / "proj")], capture_output=True, text=True, timeout=300)
+    assert r.returncode != 0
+
+
 def test_review_pin_must_be_a_full_sha(tmp_path):
     if shutil.which("copier") is None:
         pytest.skip("copier is not installed locally; CI installs it")

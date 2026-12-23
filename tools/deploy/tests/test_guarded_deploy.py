@@ -24,6 +24,7 @@ spec = importlib.util.spec_from_file_location("guarded_deploy", HERE.parent / "g
 gd = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gd)
 REAL_FOREGROUND_TTY = gd.foreground_tty  # setUp replaces it; the tests of it and the pseudo-terminal run use the real one
+KIT_OWNER = "warpz0ne"  # the only owner whose repositories the guard accepts as submodules
 TERMINAL_NOT_TAKEN_BACK = 98  # the pseudo-terminal child's exit code when the guard left the terminal to wrangler's group
 # A fifo-blocked stub wrangler gives up after STUB_LIMIT seconds (well above any test's expected time) and exits
 # STUB_TIMED_OUT, so a regression in stop_group (say, it sends no signal) fails that test in bounded time instead of hanging
@@ -676,12 +677,12 @@ class GuardTest(unittest.TestCase):
         self.refused_70("under .kit/")
 
     def test_70_submodule_from_another_repo_refused(self):
-        self.add_kit(repo="warpz0ne/hummingbay")
+        self.add_kit(repo=f"{KIT_OWNER}/another-repo")
         self.refused_70("plain https://github.com/")
 
     def test_70_submodule_url_forms_other_than_plain_https_refused(self):
         for url in ("git" "@github.com:warpz0ne/agent-harness", "https://x" "@github.com/warpz0ne/agent-harness",
-                    "https://github.com/warpz0ne/agent-harness-evil", "https://github.com/Warpz0ne/agent-harness/extra",
+                    f"https://github.com/{KIT_OWNER}/agent-harness-evil", "https://github.com/Warpz0ne/agent-harness/extra",
                     "file:///tmp/agent-harness"):
             with self.subTest(url=url):
                 (self.wd / ".kit").exists() and shutil.rmtree(self.wd / ".kit")
