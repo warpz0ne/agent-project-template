@@ -14,7 +14,7 @@ You need git and Copier 9.0.0 or later (`copier.yml` sets `_min_copier_version: 
 network access to GitHub, because the setup tasks clone the submodules from there.
 
 ```bash
-copier copy --trust --vcs-ref v1.1.0 gh:warpz0ne/agent-project-template my-project
+copier copy --trust --vcs-ref v1.3.0 gh:warpz0ne/agent-project-template my-project
 ```
 
 `--trust` lets Copier run the setup tasks in `copier.yml` (git init, then add and pin the
@@ -51,7 +51,7 @@ memory kit.
    ships the first feature built from a spec turns it on with
    `copier update --data require_evals=true`, which adds `evals/REQUIRED.txt`.
 
-This template (`.kit/template`, `template_ref` default v1.1.0) is always pinned. It holds the
+This template (`.kit/template`, `template_ref` default v1.3.0) is always pinned. It holds the
 standards and tools that every project reads. The standards stay vendor-neutral: the rule about
 which vendor may review and test belongs to the harness (`.kit/harness/AGENTS.base.md`), so the
 standards only say to follow the harness's review rule when the harness is on, and they impose no
@@ -122,8 +122,8 @@ to run again: a submodule path that already exists is left alone.
 ## Migrating a v1.0.0 project
 
 A v1.0.0 project has no `agents.yml`, and its submodules were added without `-b stable`. Both still
-work, because a missing `agents.yml` means the old behaviour. To move to v1.1.0, run
-`copier update --trust --vcs-ref v1.1.0`, answer the three choices, and commit the new `agents.yml`.
+work, because a missing `agents.yml` means the old behaviour. To move to v1.3.0, run
+`copier update --trust --vcs-ref v1.3.0`, answer the choices, and commit the new `agents.yml`.
 Then re-add each submodule so it follows the stable branch: remove it with
 `git submodule deinit -f .kit/harness && git rm -f .kit/harness`, then add it again with
 `git submodule add -b stable https://github.com/warpz0ne/agent-harness .kit/harness` and check out

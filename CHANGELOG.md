@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## v1.3.0
+
+- New projects start from the newest template. The documented `copier copy` command and the `template_ref` default
+  stayed at v1.1.0 when v1.1.2 and v1.2.0 were released, so a project made with the documented command got no Spec Kit
+  scaffold and no eval gate, and a project made from v1.2.0 pinned `.kit/template` to a version without
+  `specs-and-evals.md`, the rule its own `AGENTS.md` points to. Both now name v1.3.0, and a new test keeps the command,
+  the pin and the newest changelog entry on the same version. An existing project moves with
+  `copier update --trust --vcs-ref v1.3.0 --data template_ref=v1.3.0`, because Copier keeps the earlier answer.
 - New projects pin agent-harness **v0.7.0**: the `harness_ref` default moves from v0.6.1 to v0.7.0, and the
   default `review_action_ref` moves from `261e21e2a88899722d5632aa01fe4c7d106217d4` (v0.6.1) to the v0.7.0
   release commit `ca1e16b15602d0cdd7b36ae6c7e2067b9662c963`. v0.7.0 adds configurable reviewer/tester routing

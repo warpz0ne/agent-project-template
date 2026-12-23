@@ -127,7 +127,7 @@ def test_copier_questions_and_tasks():
               "memory_kit_ref:", "harness_memory_rules:", "use_spec_kit:", "require_evals:", "memory_store:", "template_ref:",
               "harness_url:", "memory_kit_url:", "template_url:"):
         assert re.search(rf"^{q}", text, re.M), q
-    assert "default: v0.7.0" in text and "default: v1.1.0" in text
+    assert "default: v0.7.0" in text and "default: v1.3.0" in text
     assert text.count("when: false") == 3  # the three hidden url questions
     assert "git init -b main" in text
     for path in (".kit/harness", ".kit/template", ".kit/memory"):
@@ -140,6 +140,20 @@ def test_copier_questions_and_tasks():
     assert text.count("git submodule add -b stable") == 3
     # a switched-off choice removes its submodule
     assert text.count("git submodule deinit -f") == 2 and text.count("git rm -f") == 2
+
+
+def test_start_command_and_template_pin_name_the_newest_release():
+    """The documented command, the template pin and the changelog move together, so a new project never starts from an
+    older release than the one being shipped (v1.1.2 and v1.2.0 still told people to start from v1.1.0)."""
+    tag = r"v[0-9]+[.][0-9]+[.][0-9]+"
+    newest = re.search(rf"^## ({tag})$", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M).group(1)
+    copier_yml = (ROOT / "copier.yml").read_text(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    pin = re.search(rf"^template_ref:\n(?:  .*\n)*?  default: ({tag})$", copier_yml, re.M).group(1)
+    commands = re.findall(rf"--vcs-ref ({tag})", copier_yml + readme)
+    assert len(commands) == 3, commands
+    assert {pin, *commands} == {newest}
+    assert f"`template_ref` default {newest}" in readme
 
 
 # --- a real render (needs copier; CI installs it) -------------------------------------------------
@@ -173,7 +187,7 @@ def test_copier_render_with_tasks_skipped(tmp_path):
                 t = re.sub(r"\$\{\{.*?\}\}", "", t)
             assert "{{" not in t and "{%" not in t, f
     answers = (out / ".copier-answers.yml").read_text(encoding="utf-8")
-    assert "harness_ref: v0.7.0" in answers and "template_ref: v1.1.0" in answers
+    assert "harness_ref: v0.7.0" in answers and "template_ref: v1.3.0" in answers
     assert "use_our_harness: true" in answers and "use_our_memory_kit: false" in answers
     agents_yml = (out / "agents.yml").read_text(encoding="utf-8")
     assert "use_ours: true" in agents_yml and "use_our_kit: false" in agents_yml

@@ -96,7 +96,7 @@ def fixtures(tmp_path_factory):
     git(tpl, "init", "-q", "-b", "main")
     commit_all(tpl, "release")
     git(tpl, "branch", "stable")
-    git(tpl, "tag", "v1.1.0")  # one tag only, so copier records an unambiguous template version
+    git(tpl, "tag", "v1.3.0")  # one tag only, so copier records an unambiguous template version
     yield {"harness_url": harness, "memory_kit_url": memory, "template_url": f"file://{tpl}", "src": tpl,
            "base": base, "memory_kit_dir": memory_dir, "harness_dir": harness_dir,
            "harness_head": harness_head, "memory_head": memory_head}
