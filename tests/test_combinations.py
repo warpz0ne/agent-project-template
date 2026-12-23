@@ -269,9 +269,9 @@ def test_combination_renders_only_what_was_chosen(fixtures, tmp_path, case):
         text = review.read_text(encoding="utf-8")
         assert "uses: warpz0ne/agent-harness/.github/actions/independent-review@ca1e16b15602d0cdd7b36ae6c7e2067b9662c963" in text
         assert "pull_request_target:" in text and "\n  pull_request:" not in text
-        assert "actions/checkout" not in text and "secrets.OP_PREVIEW_SERVICE_ACCOUNT_TOKEN" in text
-        assert "op://ci-review/openai-review-key/credential" in text
-        assert "op://ci-review/gemini-review-key/credential" in check.read_text(encoding="utf-8")
+        assert "actions/checkout" not in text and "secrets.OP_REVIEW_SERVICE_ACCOUNT_TOKEN" in text
+        assert "op://example-vault/openai-review-key/credential" in text
+        assert "op://example-vault/gemini-review-key/credential" in check.read_text(encoding="utf-8")
 
     # every new project gets the Spec Kit scaffold and the eval gate; the real kit_check above accepts agents.yml
     assert (out / ".specify/memory/constitution.md").is_file() and (out / "specs/README.md").is_file()

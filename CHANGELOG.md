@@ -4,6 +4,12 @@
 
 ## v1.3.0
 
+- The review settings that belong to one owner are now questions, and nothing in this repository names anyone's secret
+  or vault. `review_secret_name` is the repository secret with the 1Password token (default
+  `OP_REVIEW_SERVICE_ACCOUNT_TOKEN`). `review_op_xai_ref` is the optional stand-in key (default empty, which leaves the
+  stand-in off). The OpenAI and Gemini references now default to `example-vault` placeholders. **A project that
+  already has the review workflows must answer both new questions when it runs `copier update`**, with the secret name and
+  the stand-in reference its workflow uses today; otherwise its reviews look for a secret that isn't there and fail closed.
 - New projects start from the newest template. The documented `copier copy` command and the `template_ref` default
   stayed at v1.1.0 when v1.1.2 and v1.2.0 were released, so a project made with the documented command got no Spec Kit
   scaffold and no eval gate, and a project made from v1.2.0 pinned `.kit/template` to a version without
@@ -18,12 +24,12 @@
   (harness_rules 1.1). Existing projects bump their pins when they choose to. Release notes:
   https://github.com/warpz0ne/agent-harness/releases/tag/v0.7.0
 - The skeleton `independent-review.yml` wires the agent-harness v0.6.1 credit fallback lane (xAI): the action's
-  `with:` block now sets `op-xai-ref: op://github-actions-secrets-preview/xai-ci-review-key/credential` (CI-only
-  xAI key, owner, 2026-12-11; never a personal key). `xai-model` stays unset, so the action default applies
+  `with:` block sets `op-xai-ref` from the answer to `review_op_xai_ref` (a CI-only xAI key, never a personal
+  one). `xai-model` stays unset, so the action default applies
   (grok-4.7). With the lane on, review data can go to xAI as a new external model: when the reviewer or tester
   vendor runs out of credit or quota, that role moves to xAI only if xAI is neither the builder's company nor
   the other role's vendor, so cross-vendor separation still holds. Rate limits, missing keys and other errors
-  still block. The key is read with the existing `OP_PREVIEW_SERVICE_ACCOUNT_TOKEN`. This changes the skeleton only:
+  still block. The key is read with the same repository secret as the other two. This changes the skeleton only:
   a project generated from the template (or updated with `copier update`) gets the lane, and it takes effect in that
   project once its workflow is on its main branch. This repository has no review workflow of its own.
 - New projects pin agent-harness **v0.6.1**: the `harness_ref` default moves from v0.6.0 to v0.6.1, and the
@@ -86,8 +92,8 @@
   harness cross-vendor review (`.github/workflows/independent-review.yml`, OpenAI reviewer and Gemini tester on
   `pull_request_target`, fail closed, pinned to the full commit sha asked as `review_action_ref`, default now `dc0b78a` (agent-harness #14); the builder's company must be known, from one `builder:<vendor>` label or a known branch prefix, and is refused for either role) and a daily `ci-review-credential-check.yml` that
   confirms the review credential can read both keys without printing them, warns 14 days before the date in the
-  repository variable `CI_REVIEW_TOKEN_EXPIRES` (unset or `never` means a token that does not expire, a clean pass), and opens or updates one issue on failure. Both read the secret
-  `OP_PREVIEW_SERVICE_ACCOUNT_TOKEN` (set it as an Actions and a Dependabot secret) and the 1Password references
+  repository variable `CI_REVIEW_TOKEN_EXPIRES` (unset or `never` means a token that does not expire, a clean pass), and opens or updates one issue on failure. Both read one
+  repository secret (set it as an Actions and a Dependabot secret) and the 1Password references
   asked as `review_op_openai_ref` and `review_op_gemini_ref`. Make `independent-review` a required check next to
   the CI gate once the secret is set.
 
