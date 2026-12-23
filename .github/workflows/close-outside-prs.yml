@@ -6,8 +6,9 @@ permissions:
   pull-requests: write
 jobs:
   close:
-    # The owner's GitHub App (warpz0ne-harness-bot) prepares PRs that only the owner merges, so it is exempt.
-    if: ${{ !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association) && github.event.pull_request.user.login != 'warpz0ne-harness-bot[bot]' }}
+    # The owner's two GitHub Apps prepare PRs that only the owner merges, so they are exempt: warpz0ne-harness-bot, and
+    # warpz0ne-arch-refresh, which opens the scripted version bump when agent-harness has a new release.
+    if: ${{ !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association) && !contains(fromJSON('["warpz0ne-harness-bot[bot]","warpz0ne-arch-refresh[bot]"]'), github.event.pull_request.user.login) }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
